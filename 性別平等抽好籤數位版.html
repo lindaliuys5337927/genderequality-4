@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>性別平等求好籤 — 性平猜猜心</title>
+
+  <!-- 載入思源宋體、芫荽體（完整支援台語漢字）與 Noto Sans（確保台羅組合調符精準置中對齊） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans:wght@500;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet" />
+
+  <!-- MQTT over WebSocket（支援跨平板／跨裝置即時同步，發佈至 GitHub Pages 即可直接使用） -->
+  <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            vermilion: {
+              DEFAULT: '#C83E2B',
+              dark: '#9B2B1C',
+              light: '#DF5542',
+              soft: '#FDECE8'
+            },
+            paper: {
+              DEFAULT: '#FAF4E8',
+              warm: '#F2E7D3',
+              deep: '#E5D5B7'
+            },
+            wood: {
+              DEFAULT: '#3E2723',
+              medium: '#5D4037',
+              light: '#8D6E63'
+            },
+            gold: {
+              DEFAULT: '#C99E52',
+              light: '#E8CC8C'
+            }
+          },
+          fontFamily: {
+            serif: ['"Noto Serif TC"', '"Iansui"', 'serif'],
+            iansui: ['"Iansui"', '"Noto Sans TC"', 'sans-serif'],
+            sans: ['"Noto Sans TC"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --app-height: 100dvh;
+    }
+
+    html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: var(--app-height, 100dvh);
+      max-height: 100dvh;
+      overflow: hidden;
+      background-color: #FAF4E8;
+      color: #3E2723;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Noto Sans TC", sans-serif;
+    }
+
+    /* 廟宇宣紙底紋 */
+    .temple-bg {
+      background-color: #FAF4E8;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(200, 62, 43, 0.06) 0%, transparent 40%),
+        radial-gradient(circle at 88% 82%, rgba(201, 158, 82, 0.12) 0%, transparent 45%);
+    }
+
+    /* 台羅拼音專用字型（確保 tio̍h、tsi̍t、tsia̍h、pa̍t、hn̂g、tshn̂g 等調符精準落在正確字母上方） */
+    .font-tailo {
+      font-family: "Noto Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* 牌卡直排文字 */
+    .writing-vertical {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+    }
+
+    /* =========================================================
+       木製籤筒搖晃與籤支浮起動畫
+       ========================================================= */
+    @keyframes tubeShake {
+      0%   { transform: rotate(0deg) translate(0, 0); }
+      15%  { transform: rotate(-9deg) translate(-8px, -3px); }
+      30%  { transform: rotate(9deg) translate(8px, 2px); }
+      45%  { transform: rotate(-7deg) translate(-6px, -4px); }
+      60%  { transform: rotate(7deg) translate(6px, 3px); }
+      75%  { transform: rotate(-5deg) translate(-4px, -2px); }
+      90%  { transform: rotate(4deg) translate(3px, 1px); }
+      100% { transform: rotate(0deg) translate(0, 0); }
+    }
+    .animate-tube-shake {
+      animation: tubeShake 0.42s ease-in-out infinite;
+      transform-origin: 50% 85%;
+    }
+
+    @keyframes stickRise {
+      0%   { transform: translateY(70px) scale(0.85); opacity: 0; }
+      55%  { transform: translateY(-18px) scale(1.04); opacity: 1; }
+      100% { transform: translateY(0px) scale(1); opacity: 1; }
+    }
+    .animate-stick-rise {
+      animation: stickRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* =========================================================
+       跋桮（擲筊）拋擲翻轉動畫
+       ========================================================= */
+    @keyframes poeTossLeft {
+      0%   { transform: translateY(0) rotate(0deg) scale(1); }
+      35%  { transform: translateY(-75px) rotate(-190deg) scale(1.12); }
+      70%  { transform: translateY(8px) rotate(-340deg) scale(0.96); }
+      85%  { transform: translateY(-10px) rotate(-355deg) scale(1.02); }
+      100% { transform: translateY(0) rotate(-360deg) scale(1); }
+    }
+    @keyframes poeTossRight {
+      0%   { transform: translateY(0) rotate(0deg) scale(1); }
+      35%  { transform: translateY(-82px) rotate(200deg) scale(1.12); }
+      70%  { transform: translateY(8px) rotate(345deg) scale(0.96); }
+      85%  { transform: translateY(-10px) rotate(356deg) scale(1.02); }
+      100% { transform: translateY(0) rotate(360deg) scale(1); }
+    }
+    .animate-poe-left {
+      animation: poeTossLeft 0.72s cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
+    }
+    .animate-poe-right {
+      animation: poeTossRight 0.72s cubic-bezier(0.25, 0.8, 0.35, 1) forwards;
+    }
+
+    /* =========================================================
+       3D 等第卡翻牌動畫（主持人查看各組結果用）
+       ========================================================= */
+    .flip-scene {
+      perspective: 1000px;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.65s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+    .flip-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+    }
+    .flip-face-back {
+      transform: rotateY(180deg);
+    }
+
+    /* 側邊欄收合過渡 */
+    #host-sidebar {
+      transition: width 0.25s ease;
+    }
+    #host-sidebar.collapsed {
+      width: 4.5rem;
+    }
+    #host-sidebar.collapsed .sidebar-label {
+      display: none;
+    }
+    #host-sidebar.collapsed .host-nav-btn {
+      justify-content: center;
+      padding-left: 0.5rem;
+      padding-right: 0.5rem;
+    }
+    #host-sidebar.collapsed #btn-host-back-home {
+      padding-left: 0.25rem;
+      padding-right: 0.25rem;
+      font-size: 0.75rem;
+    }
+
+    /* 捲軸美化（僅用於記分板歷史紀錄內部微捲動） */
+    .subtle-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .subtle-scroll::-webkit-scrollbar-thumb {
+      background: rgba(201, 158, 82, 0.55);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="temple-bg w-full h-full overflow-hidden flex flex-col">
+
+  <!-- =========================================================================
+       一、首頁三階段引導畫面（選身分 → 輸入遊戲代碼 → 設定/選擇組別）
+       ========================================================================= -->
+  <section id="screen-home" class="w-full h-full flex flex-col items-center justify-center p-3 lg:p-5 relative overflow-hidden">
+    <!-- 頂部品牌標題 -->
+    <div class="text-center mb-3 lg:mb-5 shrink-0">
+      <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-vermilion/10 border border-vermilion/30 text-vermilion-dark text-xs lg:text-sm font-bold mb-1.5">
+        <span>🏮 性別平等求好籤</span>
+        <span>•</span>
+        <span>性平猜猜心數位桌遊</span>
+      </div>
+      <h1 class="font-serif font-black text-3xl lg:text-4xl xl:text-5xl text-vermilion-dark tracking-wider drop-shadow-sm">
+        性別平等求好籤
+      </h1>
+    </div>
+
+    <!-- 階段 1：極簡身分選擇（主持人 / 遊戲玩家，內嵌向量插畫） -->
+    <div id="home-stage-role" class="w-full max-w-3xl flex items-center justify-center gap-5 lg:gap-10">
+      <!-- 主持人按鈕 -->
+      <button id="btn-choose-host"
+        class="group w-52 h-52 lg:w-64 lg:h-64 xl:w-72 xl:h-72 rounded-3xl bg-[#FFE9A3] border-4 border-white shadow-xl hover:shadow-2xl hover:-translate-y-1.5 active:scale-95 transition-all duration-200 p-2.5 flex items-center justify-center overflow-hidden">
+        <!-- 內嵌 2D 扁平風格「主持人」向量插畫 -->
+        <svg viewBox="0 0 320 320" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="320" rx="24" fill="#FFE9A3" />
+          <!-- 雙層白色圓角畫框 -->
+          <rect x="34" y="22" width="234" height="226" rx="28" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.85" />
+          <rect x="52" y="22" width="234" height="226" rx="28" fill="#FFF3C7" stroke="#FFFFFF" stroke-width="6" />
+          <!-- 漂浮撲克牌（左紅心） -->
+          <g transform="translate(68 92) rotate(-26)">
+            <rect x="-18" y="-24" width="36" height="48" rx="6" fill="#FFFFFF" stroke="#7A5A60" stroke-width="2.5" />
+            <path d="M0 9 C-10 0 -10 -10 -4 -10 C-1 -10 0 -7 0 -6 C0 -7 1 -10 4 -10 C10 -10 10 0 0 9 Z" fill="#E66A6A" />
+          </g>
+          <!-- 漂浮撲克牌（上紅心） -->
+          <g transform="translate(212 42) rotate(-14)">
+            <rect x="-18" y="-24" width="36" height="48" rx="6" fill="#FFFFFF" stroke="#7A5A60" stroke-width="2.5" />
+            <path d="M0 9 C-10 0 -10 -10 -4 -10 C-1 -10 0 -7 0 -6 C0 -7 1 -10 4 -10 C10 -10 10 0 0 9 Z" fill="#E66A6A" />
+          </g>
+          <!-- 漂浮撲克牌（右黑桃） -->
+          <g transform="translate(242 114) rotate(22)">
+            <rect x="-18" y="-24" width="36" height="48" rx="6" fill="#FFFFFF" stroke="#7A5A60" stroke-width="2.5" />
+            <path d="M0 -11 C-9 -1 -11 6 -4 8 C-2 8 -1 7 0 6 C1 7 2 8 4 8 C11 6 9 -1 0 -11 Z M-3 11 L3 11 L0 5 Z" fill="#6B9BD2" />
+          </g>
+          <!-- 主持人上半身與外套 -->
+          <path d="M84 248 C84 186 116 164 160 164 C204 164 234 186 244 248 Z" fill="#3B5B7E" stroke="#3E2723" stroke-width="3.5" stroke-linejoin="round" />
+          <!-- 白色內搭T恤 -->
+          <path d="M138 166 L182 166 L176 248 L144 248 Z" fill="#FFFFFF" stroke="#3E2723" stroke-width="2.5" />
+          <!-- 舉起的右手（介紹手勢） -->
+          <path d="M226 196 C246 184 260 168 270 148 C275 140 284 144 280 153 C276 162 287 153 292 158 C295 162 284 174 276 182 C264 196 246 218 228 226 Z" fill="#F9C9B0" stroke="#3E2723" stroke-width="3" stroke-linejoin="round" />
+          <!-- 脖子 -->
+          <rect x="149" y="140" width="22" height="28" rx="8" fill="#F9C9B0" stroke="#3E2723" stroke-width="3" />
+          <!-- 耳機頭帶 -->
+          <path d="M116 114 C116 74 204 74 204 114" fill="none" stroke="#8C9AA8" stroke-width="9" stroke-linecap="round" />
+          <path d="M116 114 C116 74 204 74 204 114" fill="none" stroke="#3E2723" stroke-width="2.5" stroke-linecap="round" />
+          <!-- 臉部 -->
+          <circle cx="160" cy="112" r="37" fill="#F9C9B0" stroke="#3E2723" stroke-width="3.2" />
+          <!-- 蓬鬆棕色捲髮 -->
+          <path d="M120 112 C116 86 134 62 162 62 C188 62 204 78 202 106 C194 94 182 88 168 92 C156 96 142 86 132 98 C126 104 124 108 120 112 Z" fill="#6E5245" stroke="#3E2723" stroke-width="3.2" stroke-linejoin="round" />
+          <!-- 左側耳機罩 -->
+          <ellipse cx="121" cy="116" rx="11" ry="16" fill="#F27272" stroke="#3E2723" stroke-width="3" />
+          <!-- 耳麥桿 -->
+          <path d="M124 128 C132 142 148 144 166 138" fill="none" stroke="#3E2723" stroke-width="3" stroke-linecap="round" />
+          <circle cx="170" cy="137" r="4.5" fill="#3E2723" />
+          <!-- 眼睛、腮紅、微笑 -->
+          <circle cx="147" cy="110" r="3.2" fill="#3E2723" />
+          <circle cx="175" cy="110" r="3.2" fill="#3E2723" />
+          <ellipse cx="139" cy="120" rx="5.5" ry="3.2" fill="#F28B82" opacity="0.65" />
+          <ellipse cx="182" cy="120" rx="5.5" ry="3.2" fill="#F28B82" opacity="0.65" />
+          <path d="M152 124 Q161 134 170 124 Z" fill="#E66A6A" stroke="#3E2723" stroke-width="2.5" stroke-linejoin="round" />
+          <!-- 手持平板 -->
+          <g transform="translate(148 176) rotate(4)">
+            <rect x="0" y="0" width="54" height="68" rx="8" fill="#B8C4CE" stroke="#3E2723" stroke-width="3" />
+            <circle cx="10" cy="10" r="2.5" fill="#5A6978" />
+          </g>
+          <!-- 扶著平板的左手 -->
+          <path d="M132 214 C132 204 150 202 154 210 C158 218 154 232 140 232 Z" fill="#F9C9B0" stroke="#3E2723" stroke-width="3" />
+          <!-- 底部標籤文字 -->
+          <text x="160" y="294" text-anchor="middle" fill="#4A251B" font-size="34" font-weight="900" font-family="Noto Sans TC">主持人</text>
+        </svg>
+      </button>
+
+      <!-- 遊戲玩家按鈕 -->
+      <button id="btn-choose-player"
+        class="group w-52 h-52 lg:w-64 lg:h-64 xl:w-72 xl:h-72 rounded-3xl bg-[#D8C2F0] border-4 border-white shadow-xl hover:shadow-2xl hover:-translate-y-1.5 active:scale-95 transition-all duration-200 p-2.5 flex items-center justify-center overflow-hidden">
+        <!-- 內嵌 2D 扁平風格「遊戲玩家」向量插畫 -->
+        <svg viewBox="0 0 320 320" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="320" height="320" rx="24" fill="#D8C2F0" />
+          <!-- 白色圓角畫框 -->
+          <rect x="34" y="22" width="252" height="226" rx="28" fill="#EFE4FA" stroke="#FFFFFF" stroke-width="7" />
+          <!-- 漂浮卡牌（左方塊） -->
+          <g transform="translate(122 72) rotate(-14)">
+            <rect x="-15" y="-21" width="30" height="42" rx="5" fill="#FFFFFF" stroke="#7A5A60" stroke-width="2.2" />
+            <polygon points="0,-9 8,0 0,9 -8,0" fill="#E66A6A" />
+          </g>
+          <!-- 漂浮卡牌（上彩卡） -->
+          <g transform="translate(172 42) rotate(8)">
+            <rect x="-15" y="-21" width="30" height="42" rx="5" fill="#FFFFFF" stroke="#7A5A60" stroke-width="2.2" />
+            <rect x="-11" y="-16" width="22" height="32" rx="3" fill="#70B5E8" />
+            <polygon points="0,-8 7,0 0,8 -7,0" fill="#FFD966" />
+          </g>
+          <!-- 漂浮卡牌（右黑桃） -->
+          <g transform="translate(204 78) rotate(18)">
+            <rect x="-15" y="-21" width="30" height="42" rx="5" fill="#FFFFFF" stroke="#7A5A60" stroke-width="2.2" />
+            <path d="M0 -9 C-7 -1 -8 5 -3 6 C-1 6 0 5 0 4 C0 5 1 6 3 6 C8 5 7 -1 0 -9 Z M-2 9 L2 9 L0 4 Z" fill="#6B9BD2" />
+          </g>
+          <!-- 左側戴眼鏡玩家 -->
+          <path d="M40 245 C42 188 64 166 96 166 C122 166 136 184 140 245 Z" fill="#5CC5B8" stroke="#3E2723" stroke-width="3" />
+          <path d="M46 210 L132 210 L134 226 L44 226 Z" fill="#F7D36A" />
+          <circle cx="94" cy="132" r="28" fill="#FAD2BD" stroke="#3E2723" stroke-width="3" />
+          <path d="M64 128 C64 98 86 88 104 92 C122 96 124 114 122 126 C112 114 96 112 80 116 Z" fill="#5C3A2E" stroke="#3E2723" stroke-width="3" />
+          <!-- 眼鏡 -->
+          <rect x="77" y="122" width="16" height="12" rx="3" fill="none" stroke="#3E2723" stroke-width="2.4" />
+          <rect x="98" y="122" width="16" height="12" rx="3" fill="none" stroke="#3E2723" stroke-width="2.4" />
+          <line x1="93" y1="128" x2="98" y2="128" stroke="#3E2723" stroke-width="2.2" />
+          <path d="M88 144 Q96 151 104 144" fill="none" stroke="#3E2723" stroke-width="2.5" stroke-linecap="round" />
+          <!-- 右側深膚色捲髮玩家 -->
+          <path d="M188 245 C192 188 208 166 238 166 C264 166 278 188 280 245 Z" fill="#5CB69D" stroke="#3E2723" stroke-width="3" />
+          <circle cx="230" cy="130" r="28" fill="#A66B49" stroke="#3E2723" stroke-width="3" />
+          <path d="M200 122 C196 100 212 88 232 90 C252 92 262 106 258 124 C248 112 222 110 200 122 Z" fill="#4A2A1D" stroke="#3E2723" stroke-width="3" />
+          <circle cx="220" cy="128" r="2.6" fill="#3E2723" />
+          <circle cx="240" cy="128" r="2.6" fill="#3E2723" />
+          <path d="M222 142 Q230 150 238 142" fill="none" stroke="#3E2723" stroke-width="2.5" stroke-linecap="round" />
+          <!-- 中央雙辮子黃衣玩家 -->
+          <path d="M114 245 C118 188 136 172 162 172 C188 172 206 188 210 245 Z" fill="#FFD94A" stroke="#3E2723" stroke-width="3.2" />
+          <!-- 雙辮子 -->
+          <ellipse cx="130" cy="166" rx="8" ry="14" fill="#8C5239" stroke="#3E2723" stroke-width="2.5" />
+          <ellipse cx="194" cy="166" rx="8" ry="14" fill="#8C5239" stroke="#3E2723" stroke-width="2.5" />
+          <circle cx="162" cy="140" r="30" fill="#FAD2BD" stroke="#3E2723" stroke-width="3.2" />
+          <path d="M130 140 C130 104 152 96 164 98 C184 100 196 116 194 140 C182 124 170 118 162 122 C152 118 140 126 130 140 Z" fill="#8C5239" stroke="#3E2723" stroke-width="3" />
+          <path d="M148 138 Q152 133 156 138" fill="none" stroke="#3E2723" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M168 138 Q172 133 176 138" fill="none" stroke="#3E2723" stroke-width="2.6" stroke-linecap="round" />
+          <path d="M153 150 Q162 159 171 150 Z" fill="#E66A6A" stroke="#3E2723" stroke-width="2.4" />
+          <!-- 手中三張牌 -->
+          <g transform="translate(162 212)">
+            <rect x="-24" y="-22" width="22" height="34" rx="4" fill="#5A9AD4" stroke="#FFFFFF" stroke-width="2.5" transform="rotate(-14)" />
+            <rect x="-11" y="-25" width="22" height="34" rx="4" fill="#5A9AD4" stroke="#FFFFFF" stroke-width="2.5" />
+            <rect x="2" y="-22" width="22" height="34" rx="4" fill="#5A9AD4" stroke="#FFFFFF" stroke-width="2.5" transform="rotate(14)" />
+          </g>
+          <!-- 底部白底膠囊標籤 -->
+          <rect x="78" y="264" width="164" height="44" rx="22" fill="#FFFFFF" />
+          <text x="160" y="296" text-anchor="middle" fill="#4A251B" font-size="30" font-weight="900" font-family="Noto Sans TC">遊戲玩家</text>
+        </svg>
+      </button>
+    </div>
+
+    <!-- 階段 2：輸入遊戲代碼 -->
+    <div id="home-stage-code" class="hidden w-full max-w-md bg-paper-warm/95 rounded-3xl border-2 border-gold/60 p-6 lg:p-8 shadow-xl flex flex-col items-center gap-5">
+      <div class="w-full flex items-center justify-between">
+        <button id="btn-stage-code-back"
+          class="px-3.5 py-1.5 rounded-xl bg-paper hover:bg-paper-deep text-wood font-bold text-sm border border-gold/50 transition active:scale-95">
+          ← 返回
+        </button>
+        <span id="stage-code-role-badge" class="px-4 py-1 rounded-full bg-vermilion text-paper text-sm font-black">
+          主持人
+        </span>
+      </div>
+
+      <div class="text-center">
+        <h2 class="font-serif font-black text-2xl lg:text-3xl text-vermilion-dark">請輸入遊戲代碼</h2>
+      </div>
+
+      <input id="input-room-code" type="text" value="8888" maxlength="10"
+        class="w-full text-center font-serif font-black text-4xl tracking-[0.25em] py-4 rounded-2xl bg-paper border-2 border-gold focus:border-vermilion focus:outline-none text-wood shadow-inner"
+        placeholder="8888" />
+
+      <button id="btn-home-connect"
+        class="w-full py-4 rounded-2xl bg-gradient-to-r from-vermilion to-vermilion-light hover:from-vermilion-dark hover:to-vermilion text-paper font-serif font-black text-2xl shadow-lg transition active:scale-95">
+        進入遊戲 →
+      </button>
+    </div>
+
+    <!-- 階段 3A：主持人設定遊玩組數（3～8 組） -->
+    <div id="home-stage-host-setup" class="hidden w-full max-w-4xl bg-paper-warm/95 rounded-3xl border-2 border-gold/60 p-6 shadow-xl grid grid-cols-12 gap-6 items-center">
+      <div class="col-span-7 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <button id="btn-host-setup-back"
+            class="px-3.5 py-1.5 rounded-xl bg-paper hover:bg-paper-deep text-wood font-bold text-sm border border-gold/50 transition active:scale-95">
+            ← 返回
+          </button>
+          <span class="px-3.5 py-1 rounded-full bg-wood text-gold-light text-sm font-bold">
+            遊戲代碼：<span class="js-room-code-text">8888</span>
+          </span>
+        </div>
+
+        <h2 class="font-serif font-black text-2xl lg:text-3xl text-vermilion-dark">選擇遊玩組數（3～8 組）</h2>
+
+        <div id="host-team-count-grid" class="grid grid-cols-3 gap-3">
+          <!-- JS 動態生成 3 組 ～ 8 組按鈕 -->
+        </div>
+
+        <button id="btn-enter-host-dashboard"
+          class="w-full py-4 rounded-2xl bg-gradient-to-r from-vermilion to-vermilion-light hover:from-vermilion-dark hover:to-vermilion text-paper font-serif font-black text-2xl shadow-lg transition active:scale-95">
+          開始主持 →
+        </button>
+      </div>
+
+      <!-- 右側即時預覽組別（純中文） -->
+      <div class="col-span-5 h-full bg-paper rounded-2xl border-2 border-gold/50 p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-2 border-b border-gold/40">
+          <span class="font-serif font-black text-lg text-wood">參與組別預覽</span>
+          <span id="host-preview-count-badge" class="px-3 py-0.5 rounded-full bg-vermilion/15 text-vermilion-dark font-black text-sm">共 4 組</span>
+        </div>
+        <div id="host-preview-teams-grid" class="grid grid-cols-2 gap-2.5 my-3">
+          <!-- JS 即時渲染 第一組～第N組 -->
+        </div>
+        <p class="text-xs text-wood-light font-bold text-center">點選左側組數將即時同步至所有玩家平板</p>
+      </div>
+    </div>
+
+    <!-- 階段 3B：玩家選擇所屬組別（即時同步主持人設定之組數） -->
+    <div id="home-stage-player-setup" class="hidden w-full max-w-3xl bg-paper-warm/95 rounded-3xl border-2 border-gold/60 p-6 lg:p-8 shadow-xl flex flex-col gap-5">
+      <div class="flex items-center justify-between">
+        <button id="btn-player-setup-back"
+          class="px-3.5 py-1.5 rounded-xl bg-paper hover:bg-paper-deep text-wood font-bold text-sm border border-gold/50 transition active:scale-95">
+          ← 返回
+        </button>
+        <div class="px-4 py-1.5 rounded-full bg-wood text-gold-light text-sm font-bold">
+          遊戲代碼：<span class="js-room-code-text">8888</span> ｜ 目前設定：共 <span id="player-sync-team-count">4</span> 組
+        </div>
+      </div>
+
+      <h2 class="font-serif font-black text-2xl lg:text-3xl text-vermilion-dark text-center">請選擇所屬組別</h2>
+
+      <div id="player-team-select-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <!-- JS 動態生成 第一組～第N組 -->
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       二、主持人主控台（左側可收合 6 大功能 ＋ 右側 16:9 滿版工作區）
+       ========================================================================= -->
+  <section id="screen-host" class="hidden w-full h-full flex overflow-hidden">
+    <!-- 左側可收合功能選單 -->
+    <aside id="host-sidebar" class="w-52 lg:w-60 h-full bg-wood text-paper flex flex-col justify-between shrink-0 shadow-2xl z-20 overflow-hidden">
+      <div class="flex flex-col min-h-0">
+        <!-- 頂部 Logo 與收合按鈕 -->
+        <div class="h-12 px-3 flex items-center justify-between border-b border-wood-light/30 shrink-0">
+          <div class="sidebar-label flex items-center gap-2 overflow-hidden">
+            <span class="text-lg">🏮</span>
+            <span class="font-serif font-black text-base text-gold-light whitespace-nowrap">主持人控台</span>
+          </div>
+          <button id="btn-toggle-sidebar" title="收合／展開選單"
+            class="w-9 h-9 rounded-xl bg-wood-medium hover:bg-vermilion text-gold-light flex items-center justify-center font-black transition shrink-0">
+            ☰
+          </button>
+        </div>
+
+        <!-- 6 大核心功能按鈕 -->
+        <nav class="p-2 flex flex-col gap-1 mt-0.5">
+          <button data-host-tab="bwa" class="host-nav-btn flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-left transition">
+            <span class="shrink-0 text-sm lg:text-base w-5 text-center">1.</span>
+            <span class="sidebar-label whitespace-nowrap overflow-hidden text-sm lg:text-base">跋桮選關主</span>
+          </button>
+          <button data-host-tab="draw" class="host-nav-btn flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-left transition">
+            <span class="shrink-0 text-sm lg:text-base w-5 text-center">2.</span>
+            <span class="sidebar-label whitespace-nowrap overflow-hidden text-sm lg:text-base">抽籤功能</span>
+          </button>
+          <button data-host-tab="cards" class="host-nav-btn flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-left transition">
+            <span class="shrink-0 text-sm lg:text-base w-5 text-center">3.</span>
+            <span class="sidebar-label whitespace-nowrap overflow-hidden text-sm lg:text-base">翻牌功能</span>
+          </button>
+          <button data-host-tab="score" class="host-nav-btn flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-left transition">
+            <span class="shrink-0 text-sm lg:text-base w-5 text-center">4.</span>
+            <span class="sidebar-label whitespace-nowrap overflow-hidden text-sm lg:text-base">記分板</span>
+          </button>
+          <button data-host-tab="reveal" class="host-nav-btn flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-left transition relative">
+            <span class="shrink-0 text-sm lg:text-base w-5 text-center">5.</span>
+            <span class="sidebar-label whitespace-nowrap overflow-hidden text-sm lg:text-base">等第卡結果</span>
+            <span id="nav-selected-badge" class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-vermilion text-[10px] font-black text-paper">0</span>
+          </button>
+          <button data-host-tab="rules" class="host-nav-btn flex items-center gap-1.5 px-3 py-2 rounded-xl font-bold text-left transition">
+            <span class="shrink-0 text-sm lg:text-base w-5 text-center">6.</span>
+            <span class="sidebar-label whitespace-nowrap overflow-hidden text-sm lg:text-base">桌遊規則</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- 底部狀態與返回首頁 -->
+      <div class="p-2 border-t border-wood-light/30 flex flex-col gap-1.5 shrink-0">
+        <div class="sidebar-label px-2.5 py-1.5 rounded-xl bg-wood-medium/70 text-xs flex flex-col gap-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-gold-light font-bold">遊戲代碼</span>
+            <span class="font-black text-paper js-room-code-text">8888</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-gold-light font-bold">目前回合</span>
+            <span class="font-black text-paper">第 <span class="js-round-num">1</span> 輪</span>
+          </div>
+        </div>
+        <button id="btn-host-back-home"
+          class="flex items-center justify-center px-3 py-1.5 rounded-xl bg-wood-medium hover:bg-vermilion-dark text-paper font-bold text-sm transition whitespace-nowrap">
+          <span>返回首頁</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 右側主功能工作區（100% 高度，無捲軸） -->
+    <main class="flex-1 min-w-0 h-full flex flex-col overflow-hidden p-2.5 lg:p-3.5">
+
+      <!-- ==================== 功能 1：跋桮選關主 ==================== -->
+      <section id="host-tab-bwa" class="host-tab-panel w-full h-full flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between pb-1.5 border-b border-gold/40 shrink-0">
+          <div>
+            <h2 class="font-serif font-black text-lg lg:text-2xl text-vermilion-dark">🌙 跋桮選關主</h2>
+            <p class="text-xs lg:text-sm text-wood-medium font-bold">各組輪流擲筊，擲出「聖筊（一平一凸）」即為本輪關主並自動 +1 分；亦可直接點選右側組別指定</p>
+          </div>
+          <div id="bwa-current-host-badge" class="px-3.5 py-1 rounded-xl bg-paper-warm border-2 border-gold/60 text-sm lg:text-base font-serif font-black text-wood shrink-0">
+            本輪關主：尚未決定
+          </div>
+        </div>
+
+        <div class="flex-1 min-h-0 grid grid-cols-12 gap-3 pt-2.5">
+          <!-- 左側：擲筊互動舞台 -->
+          <div class="col-span-7 h-full min-h-0 bg-paper-warm/75 rounded-3xl border-2 border-gold/50 p-3.5 lg:p-4 flex flex-col items-center justify-between relative overflow-hidden">
+            <div class="absolute w-72 h-72 rounded-full bg-vermilion/5 blur-2xl pointer-events-none"></div>
+
+            <!-- 目前輪到哪一組擲筊 -->
+            <div class="w-full flex items-center justify-between z-10 shrink-0">
+              <span class="px-3.5 py-1 rounded-full bg-wood text-gold-light font-serif font-black text-sm lg:text-base shadow">
+                目前輪到：<span id="bwa-turn-team-name">第一組</span> 擲筊
+              </span>
+              <button id="btn-bwa-next-turn"
+                class="px-3 py-1 rounded-xl bg-paper hover:bg-paper-deep text-wood text-xs lg:text-sm font-bold border border-gold/50 transition active:scale-95">
+                換下一組 ↻
+              </button>
+            </div>
+
+            <!-- 雙筊杯 SVG 舞台 -->
+            <div id="bwa-stage" class="flex-1 min-h-0 flex items-center justify-center gap-6 lg:gap-10 z-10 cursor-pointer select-none">
+              <div id="bwa-block-left" class="w-28 h-28 lg:w-32 lg:h-32 xl:w-40 xl:h-40 flex items-center justify-center"></div>
+              <div id="bwa-block-right" class="w-28 h-28 lg:w-32 lg:h-32 xl:w-40 xl:h-40 flex items-center justify-center"></div>
+            </div>
+
+            <!-- 擲筊結果文字與擲筊大按鈕 -->
+            <div class="w-full flex flex-col items-center gap-2 z-10 shrink-0">
+              <div id="bwa-result-box" class="min-h-[44px] flex flex-col items-center justify-center text-center">
+                <span class="font-serif font-black text-lg lg:text-2xl text-wood">請點擊下方按鈕開始跋桮</span>
+                <span class="text-xs lg:text-sm text-wood-medium font-bold">聖筊＝成為關主 ｜ 笑筊／陰筊＝換下一組</span>
+              </div>
+
+              <button id="btn-toss-bwa"
+                class="w-full max-w-md py-2.5 lg:py-3 rounded-2xl bg-gradient-to-r from-vermilion to-vermilion-light hover:from-vermilion-dark hover:to-vermilion text-paper font-serif font-black text-lg lg:text-xl shadow-lg transition active:scale-95">
+                開始跋桮（擲筊）
+              </button>
+            </div>
+          </div>
+
+          <!-- 右側：手動直接指定關主 & 快速前往抽籤 -->
+          <div class="col-span-5 h-full min-h-0 flex flex-col justify-between gap-2.5">
+            <div class="flex-1 min-h-0 bg-paper rounded-3xl border-2 border-vermilion/40 p-3.5 lg:p-4 shadow-sm flex flex-col justify-between overflow-hidden">
+              <div class="shrink-0">
+                <h3 class="font-serif font-black text-base lg:text-xl text-vermilion-dark flex items-center gap-2">
+                  <span>👑</span><span>直接設定第 <span class="js-round-num">1</span> 輪關主</span>
+                </h3>
+                <p class="text-xs lg:text-sm text-wood-medium font-bold mt-1">
+                  點選任一組別即設為關主、自動加 1 分並同步開啟所有玩家平板的等第卡
+                </p>
+              </div>
+
+              <div id="bwa-manual-host-grid" class="grid grid-cols-2 gap-2 my-2">
+                <!-- JS 動態生成 第一組～第N組 -->
+              </div>
+
+              <div class="pt-2 border-t border-gold/35 shrink-0">
+                <button id="btn-bwa-go-draw"
+                  class="w-full py-2.5 lg:py-3 rounded-2xl bg-wood hover:bg-wood-medium text-gold-light font-serif font-black text-base lg:text-lg shadow transition active:scale-95">
+                  關主已定，前往抽籤功能 →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 功能 2：抽籤功能（搖晃木製籤筒） ==================== -->
+      <section id="host-tab-draw" class="host-tab-panel hidden w-full h-full flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between pb-1.5 border-b border-gold/40 shrink-0">
+          <div>
+            <h2 class="font-serif font-black text-lg lg:text-2xl text-vermilion-dark">🎋 搖晃平板抽好籤</h2>
+            <p class="text-xs lg:text-sm text-wood-medium font-bold">搖晃感應已自動開啟！搖晃平板或直接點擊木製籤筒，3 秒後隨機浮起第一籤～第三十籤</p>
+          </div>
+        </div>
+
+        <div class="flex-1 min-h-0 grid grid-cols-12 gap-3 pt-2.5 items-center">
+          <!-- 左側：木製籤筒互動舞台 -->
+          <div class="col-span-7 h-full min-h-0 bg-paper-warm/75 rounded-3xl border-2 border-gold/50 p-3 flex flex-col items-center justify-between relative overflow-hidden">
+            <div class="absolute w-64 h-64 rounded-full bg-gold/15 blur-2xl pointer-events-none"></div>
+
+            <!-- 搖晃倒數提示 -->
+            <div id="draw-countdown-badge" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 px-5 py-1 rounded-full bg-vermilion text-paper font-serif font-black text-base lg:text-lg shadow-lg animate-pulse">
+              搖晃求籤中... <span id="draw-countdown-sec">3</span> 秒
+            </div>
+
+            <!-- 浮起的單支木籤 -->
+            <div id="risen-stick-container" class="hidden absolute top-3 z-20 flex flex-col items-center">
+              <div id="risen-stick-body" class="w-16 lg:w-20 h-40 lg:h-48 rounded-t-xl rounded-b-md bg-gradient-to-b from-[#F5DEB3] via-[#E3BC82] to-[#C89B5B] border-2 border-[#6B422B] shadow-2xl flex flex-col items-center pt-2 px-1">
+                <div class="w-10 h-2.5 rounded-sm bg-vermilion mb-1"></div>
+                <span id="risen-stick-num" class="writing-vertical font-serif font-black text-xs lg:text-sm text-vermilion-dark tracking-widest">第一籤</span>
+                <span id="risen-stick-ganzhi" class="writing-vertical font-serif font-black text-lg lg:text-2xl text-wood mt-1">甲子籤</span>
+              </div>
+            </div>
+
+            <!-- 內嵌木製籤筒 SVG（30 支自然弧形木籤） -->
+            <div id="fortune-tube-trigger" class="flex-1 min-h-0 cursor-pointer select-none flex flex-col items-center justify-center z-10 pt-2">
+              <svg id="wooden-tube-svg" viewBox="0 0 260 320" class="w-44 h-52 lg:w-52 lg:h-60 xl:w-60 xl:h-72 max-h-full drop-shadow-2xl">
+                <defs>
+                  <linearGradient id="woodBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#4A2A1A" />
+                    <stop offset="22%" stop-color="#7B4B2F" />
+                    <stop offset="50%" stop-color="#9A613E" />
+                    <stop offset="78%" stop-color="#6B3D24" />
+                    <stop offset="100%" stop-color="#3A1F12" />
+                  </linearGradient>
+                  <linearGradient id="woodRimGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#C99E52" />
+                    <stop offset="50%" stop-color="#8C5A2B" />
+                    <stop offset="100%" stop-color="#4A2A1A" />
+                  </linearGradient>
+                  <linearGradient id="stickGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#D9AE73" />
+                    <stop offset="50%" stop-color="#F6E2BE" />
+                    <stop offset="100%" stop-color="#C69558" />
+                  </linearGradient>
+                </defs>
+
+                <!-- 筒口內側陰影 -->
+                <ellipse cx="130" cy="120" rx="68" ry="18" fill="#2A160C" />
+
+                <!-- 30 支自然弧形排列木籤（由 JS 動態生成） -->
+                <g id="svg-sticks-group"></g>
+
+                <!-- 木製籤筒本體 -->
+                <path d="M62,120 L74,282 C74,296 186,296 186,282 L198,120 C198,134 62,134 62,120 Z" fill="url(#woodBodyGrad)" stroke="#3A1F12" stroke-width="2.5" />
+                <!-- 筒口金木外緣 -->
+                <path d="M60,120 C60,136 200,136 200,120" fill="none" stroke="url(#woodRimGrad)" stroke-width="7" stroke-linecap="round" />
+                <!-- 上下銅箍裝飾 -->
+                <path d="M65,152 C65,164 195,164 195,152" fill="none" stroke="#C99E52" stroke-width="4" opacity="0.85" />
+                <path d="M72,258 C72,270 188,270 188,258" fill="none" stroke="#C99E52" stroke-width="4" opacity="0.85" />
+                <!-- 筒身朱紅籤詩名牌 -->
+                <rect x="104" y="172" width="52" height="72" rx="8" fill="#C83E2B" stroke="#E8CC8C" stroke-width="2.5" />
+                <text x="130" y="200" text-anchor="middle" fill="#FAF4E8" font-size="18" font-weight="900" font-family="Noto Serif TC">求</text>
+                <text x="130" y="220" text-anchor="middle" fill="#FAF4E8" font-size="18" font-weight="900" font-family="Noto Serif TC">好</text>
+                <text x="130" y="240" text-anchor="middle" fill="#FAF4E8" font-size="18" font-weight="900" font-family="Noto Serif TC">籤</text>
+              </svg>
+            </div>
+
+            <button id="btn-trigger-draw"
+              class="mt-1 px-8 py-2.5 rounded-2xl bg-gradient-to-r from-vermilion to-vermilion-light hover:from-vermilion-dark hover:to-vermilion text-paper font-serif font-black text-lg lg:text-xl shadow-lg transition active:scale-95 z-10 shrink-0">
+              搖晃抽籤（3 秒）
+            </button>
+          </div>
+
+          <!-- 右側：抽出結果與前往翻牌 -->
+          <div class="col-span-5 h-full min-h-0 bg-paper rounded-3xl border-2 border-gold/50 p-4 flex flex-col justify-between shadow-sm overflow-hidden">
+            <div>
+              <span class="px-3 py-1 rounded-full bg-vermilion/10 text-vermilion-dark font-black text-xs">本次抽籤結果</span>
+              <div id="drawn-result-display" class="mt-3 p-4 rounded-2xl bg-paper-warm border-2 border-gold/50 text-center min-h-[140px] flex flex-col items-center justify-center">
+                <span class="text-4xl mb-2">🎋</span>
+                <p class="font-serif font-black text-xl text-wood">尚未抽出籤支</p>
+                <p class="text-sm text-wood-medium font-bold mt-1">請搖晃平板或點擊左側木製籤筒</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2 shrink-0">
+              <button id="btn-go-flip-drawn" disabled
+                class="w-full py-3 rounded-2xl bg-wood hover:bg-wood-medium disabled:opacity-40 disabled:cursor-not-allowed text-gold-light font-serif font-black text-base lg:text-lg shadow transition active:scale-95">
+                前往翻開此張牌卡 →
+              </button>
+              <p class="text-xs text-wood-light text-center font-bold">小提示：共有第一籤至第三十籤，抽籤後將呈現於此</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 功能 3：翻牌功能（6×5 滿版 30 張牌） ==================== -->
+      <section id="host-tab-cards" class="host-tab-panel hidden w-full h-full flex flex-col overflow-hidden">
+        <div class="flex items-center justify-between pb-2 border-b border-gold/40 shrink-0">
+          <div>
+            <h2 class="font-serif font-black text-xl lg:text-2xl text-vermilion-dark">🎴 30 支求好籤翻牌牆</h2>
+            <p class="text-xs lg:text-sm text-wood-medium font-bold">點擊任一籤牌即可翻開並放大為滿版牌卡（含台羅拼音與舊諺連結）</p>
+          </div>
+          <button id="btn-reset-all-flips"
+            class="px-3.5 py-1.5 rounded-xl bg-paper-warm hover:bg-paper-deep text-wood text-xs lg:text-sm font-bold border border-gold/50 transition active:scale-95">
+            全部蓋回 ↺
+          </button>
+        </div>
+
+        <!-- 6 欄 × 5 列滿版網格（無捲動） -->
+        <div id="host-cards-grid" class="flex-1 min-h-0 grid grid-cols-6 grid-rows-5 gap-2 pt-2.5">
+          <!-- JS 動態生成 30 張牌 -->
+        </div>
+      </section>
+
+      <!-- ==================== 功能 4：記分板 ==================== -->
+      <section id="host-tab-score" class="host-tab-panel hidden w-full h-full flex flex-col overflow-hidden gap-2.5">
+        <div class="flex items-center justify-between pb-2 border-b border-gold/40 shrink-0">
+          <div>
+            <h2 class="font-serif font-black text-xl lg:text-2xl text-vermilion-dark">📊 即時同步記分板</h2>
+            <p class="text-xs lg:text-sm text-wood-medium font-bold">設定關主即自動加 1 分；各組鎖定等第卡後依公式同步計分，按下「解除鎖定」進入下一輪</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-score-unlock-round"
+              class="px-4 py-2 rounded-xl bg-gradient-to-r from-vermilion to-vermilion-light hover:from-vermilion-dark hover:to-vermilion text-paper font-black text-sm shadow transition active:scale-95">
+              解除鎖定／進入下一輪
+            </button>
+            <button id="btn-score-reset-all"
+              class="px-3 py-2 rounded-xl bg-paper-warm hover:bg-paper-deep text-wood text-xs font-bold border border-gold/50 transition active:scale-95">
+              歸零重玩
+            </button>
+          </div>
+        </div>
+
+        <!-- 快速設定本輪關主列 -->
+        <div class="bg-paper-warm/90 rounded-2xl border border-gold/50 px-3.5 py-2 flex items-center justify-between gap-3 shrink-0">
+          <span class="font-serif font-black text-sm lg:text-base text-vermilion-dark shrink-0">👑 第 <span class="js-round-num">1</span> 輪關主：</span>
+          <div id="score-host-selector" class="flex-1 flex flex-wrap items-center gap-1.5">
+            <!-- JS 動態生成 第一組～第N組 -->
+          </div>
+        </div>
+
+        <!-- 各組總分大卡 -->
+        <div id="score-cards-grid" class="grid grid-cols-4 gap-2.5 shrink-0">
+          <!-- JS 動態生成各組即時總分與本輪加分 -->
+        </div>
+
+        <!-- 歷史回合紀錄表 -->
+        <div class="flex-1 min-h-0 bg-paper rounded-2xl border border-gold/50 p-3 flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between pb-1.5 border-b border-gold/30 shrink-0">
+            <span class="font-serif font-black text-sm text-wood">📜 回合計分紀錄表</span>
+            <span id="score-history-count" class="text-xs font-bold text-wood-light">尚無已完成回合</span>
+          </div>
+          <div id="score-history-wrap" class="flex-1 min-h-0 overflow-y-auto subtle-scroll mt-1.5">
+            <!-- JS 動態渲染歷史表格 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 功能 5：查看每組等第卡結果 ==================== -->
+      <section id="host-tab-reveal" class="host-tab-panel hidden w-full h-full flex flex-col overflow-hidden gap-3">
+        <div class="flex items-center justify-between pb-2 border-b border-gold/40 shrink-0">
+          <div>
+            <h2 class="font-serif font-black text-xl lg:text-2xl text-vermilion-dark">🃏 各組等第卡結果（依序揭曉）</h2>
+            <p class="text-xs lg:text-sm text-wood-medium font-bold">各組選定後卡面顯示「[已選定]」，由主持人點擊卡片依序翻開（建議最後揭曉關主！）</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-reveal-all-cards"
+              class="px-3.5 py-2 rounded-xl bg-wood hover:bg-wood-medium text-gold-light font-bold text-sm shadow transition active:scale-95">
+              全部翻開
+            </button>
+            <button id="btn-reveal-unlock-round"
+              class="px-4 py-2 rounded-xl bg-gradient-to-r from-vermilion to-vermilion-light hover:from-vermilion-dark hover:to-vermilion text-paper font-black text-sm shadow transition active:scale-95">
+              解除鎖定／進入下一輪
+            </button>
+          </div>
+        </div>
+
+        <!-- 各組蓋牌／翻牌網格 -->
+        <div id="reveal-cards-grid" class="flex-1 min-h-0 grid grid-cols-4 gap-3.5">
+          <!-- JS 動態生成 3D 翻牌卡片 -->
+        </div>
+      </section>
+
+      <!-- ==================== 功能 6：桌遊規則介紹（16:9 滿版、舒適左對齊、放大字體） ==================== -->
+      <section id="host-tab-rules" class="host-tab-panel hidden w-full h-full flex flex-col gap-2.5 overflow-hidden text-left">
+        <div class="pb-1.5 border-b-2 border-gold/45 shrink-0 flex items-center justify-between">
+          <h2 class="font-serif font-black text-xl lg:text-2xl xl:text-3xl text-vermilion-dark">📖 《性平猜猜心》桌遊規則介紹</h2>
+          <span class="px-3.5 py-1 rounded-full bg-paper-warm text-wood text-xs lg:text-sm font-bold border border-gold/50">適合 3～8 組・12 歲以上</span>
+        </div>
+
+        <div class="flex-1 min-h-0 grid grid-cols-12 gap-3.5">
+          <!-- 左欄：遊戲目的與進行步驟（全滿版舒適左對齊） -->
+          <div class="col-span-6 h-full min-h-0 bg-paper rounded-3xl border-2 border-gold/50 p-4 lg:p-5 flex flex-col justify-between gap-2.5 overflow-hidden">
+            <div class="bg-vermilion-soft/75 border-l-4 border-vermilion rounded-r-2xl p-3 lg:p-3.5 text-left shrink-0">
+              <h3 class="font-serif font-black text-vermilion-dark text-lg lg:text-xl mb-1">🎯 遊戲目的</h3>
+              <p class="text-sm lg:text-base xl:text-lg text-wood leading-snug font-semibold">
+                透過隨機抽取 30 支俗諺／新解籤詩，討論「<strong>你同意這句話多少？</strong>」。本遊戲<strong>無標準答案</strong>，重點在於透過等第卡交流彼此對性別與家庭的多元觀點。
+              </p>
+            </div>
+
+            <div class="flex-1 min-h-0 flex flex-col justify-around gap-1.5 text-left">
+              <h3 class="font-serif font-black text-wood text-lg lg:text-xl">📝 遊戲進行流程</h3>
+              <div class="flex items-start gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-vermilion text-paper font-black flex items-center justify-center shrink-0 text-sm mt-0.5">1</span>
+                <p class="text-sm lg:text-base xl:text-lg text-wood leading-snug font-medium">
+                  <strong class="text-vermilion-dark">跋桮選關主與抽籤：</strong>各組輪流擲筊，擲出聖筊者為本輪關主（自動 +1 分），接著搖晃木製籤筒抽出籤詩並翻開滿版牌卡。
+                </p>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-vermilion text-paper font-black flex items-center justify-center shrink-0 text-sm mt-0.5">2</span>
+                <p class="text-sm lg:text-base xl:text-lg text-wood leading-snug font-medium">
+                  <strong class="text-vermilion-dark">各組討論選等第：</strong>各組於平板點選最能代表全組看法的等第卡（出現紅框），按下「確定送出」即鎖定無法更改。
+                </p>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="w-7 h-7 rounded-full bg-vermilion text-paper font-black flex items-center justify-center shrink-0 text-sm mt-0.5">3</span>
+                <p class="text-sm lg:text-base xl:text-lg text-wood leading-snug font-medium">
+                  <strong class="text-vermilion-dark">依序揭曉與計分：</strong>先翻開關主以外各組分享理由，最後揭曉關主！系統同步計分，按下「解除鎖定」即可進入下一輪。
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右欄：五種等第卡與官方計分規則（放大字體、填滿不留白） -->
+          <div class="col-span-6 h-full min-h-0 flex flex-col gap-3 text-left overflow-hidden">
+            <!-- 5 種等第卡 -->
+            <div class="bg-paper rounded-3xl border-2 border-gold/50 p-3.5 lg:p-4 flex flex-col justify-between gap-2 shrink-0">
+              <h3 class="font-serif font-black text-wood text-lg lg:text-xl">🃏 五種等第卡同意程度</h3>
+              <div class="grid grid-cols-5 gap-2">
+                <div class="rounded-2xl py-2.5 px-1.5 text-center text-white shadow-md flex flex-col justify-center" style="background:#7A3E48">
+                  <div class="font-serif font-black text-xl lg:text-2xl">上上</div>
+                  <div class="text-[11px] lg:text-xs font-bold opacity-95 mt-1">非常認同</div>
+                </div>
+                <div class="rounded-2xl py-2.5 px-1.5 text-center text-white shadow-md flex flex-col justify-center" style="background:#944432">
+                  <div class="font-serif font-black text-xl lg:text-2xl">中上</div>
+                  <div class="text-[11px] lg:text-xs font-bold opacity-95 mt-1">大致認同</div>
+                </div>
+                <div class="rounded-2xl py-2.5 px-1.5 text-center text-white shadow-md flex flex-col justify-center" style="background:#A3702C">
+                  <div class="font-serif font-black text-xl lg:text-2xl">中平</div>
+                  <div class="text-[11px] lg:text-xs font-bold opacity-95 mt-1">認同不認同持平</div>
+                </div>
+                <div class="rounded-2xl py-2.5 px-1.5 text-center text-white shadow-md flex flex-col justify-center" style="background:#506E45">
+                  <div class="font-serif font-black text-xl lg:text-2xl">中下</div>
+                  <div class="text-[11px] lg:text-xs font-bold opacity-95 mt-1">大致不認同</div>
+                </div>
+                <div class="rounded-2xl py-2.5 px-1.5 text-center text-white shadow-md flex flex-col justify-center" style="background:#3A5E5B">
+                  <div class="font-serif font-black text-xl lg:text-2xl">下下</div>
+                  <div class="text-[11px] lg:text-xs font-bold opacity-95 mt-1">非常不認同</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 計分公式與範例 -->
+            <div class="flex-1 min-h-0 bg-paper rounded-3xl border-2 border-vermilion/45 p-3.5 lg:p-4 flex flex-col justify-between gap-2 overflow-hidden">
+              <h3 class="font-serif font-black text-vermilion-dark text-lg lg:text-xl">📊 官方自動計分規則</h3>
+              <ul class="space-y-1.5 text-sm lg:text-base xl:text-lg font-bold text-wood leading-snug">
+                <li>• 與關主選擇<span class="text-vermilion">「相同等第卡」</span>的組別 → 本輪得 <span class="text-vermilion font-black text-lg lg:text-xl">1 分</span></li>
+                <li>• 與關主選擇「不同等第卡」的組別 → 本輪得 0 分</li>
+                <li>• <span class="text-vermilion-dark">關主本輪得分 ＝ 基本分 1 分 ＋ 同等第組別數</span></li>
+              </ul>
+              <div class="p-3 rounded-2xl bg-paper-warm border-l-4 border-gold text-xs lg:text-sm xl:text-base text-wood leading-snug font-medium">
+                <strong>計分範例：</strong>第二組為關主選「上上」，第一組、第四組也選「上上」，第三組選「中平」。則關主第二組得 <strong>1＋2＝3 分</strong>，第一組、第四組各得 <strong>1 分</strong>，第三組得 <strong>0 分</strong>。
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </section>
+
+  <!-- =========================================================================
+       三、玩家端畫面（5 張大型等第卡 ＋ 紅框選取 ＋ 確定送出鎖定）
+       ========================================================================= -->
+  <section id="screen-player" class="hidden w-full h-full flex flex-col overflow-hidden p-3 lg:p-5">
+    <!-- 頂部組別與即時分數列 -->
+    <header class="flex items-center justify-between pb-2.5 border-b-2 border-gold/45 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <span id="player-team-badge" class="px-3.5 py-1 rounded-2xl bg-vermilion text-paper font-serif font-black text-lg lg:text-2xl shadow">
+          第一組
+        </span>
+        <span id="player-host-crown" class="hidden px-3 py-1 rounded-2xl bg-gold text-wood font-black text-sm lg:text-base shadow animate-pulse">
+          👑 你是本輪關主！
+        </span>
+        <span class="px-3 py-1 rounded-xl bg-paper-warm text-wood-medium font-bold text-xs lg:text-sm border border-gold/50">
+          第 <span class="js-round-num">1</span> 輪 ｜ 遊戲代碼：<span class="js-room-code-text">8888</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="px-3.5 py-1 rounded-2xl bg-wood text-gold-light font-serif font-black text-base lg:text-xl shadow">
+          目前得分：<span id="player-score-val" class="text-paper text-xl lg:text-2xl">0</span> 分
+        </div>
+        <button id="btn-player-back-home"
+          class="px-3 py-1.5 rounded-xl bg-paper-warm hover:bg-paper-deep text-wood font-bold text-xs lg:text-sm border border-gold/50 transition active:scale-95">
+          返回首頁
+        </button>
+      </div>
+    </header>
+
+    <!-- 玩家等待畫面（尚未設定關主） -->
+    <div id="player-waiting-panel" class="flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-3">
+      <div class="w-20 h-20 rounded-full bg-paper-warm border-4 border-gold/50 flex items-center justify-center text-4xl shadow-inner animate-bounce">
+        🌙
+      </div>
+      <h2 class="font-serif font-black text-2xl lg:text-4xl text-vermilion-dark">等待主持人設定本輪關主</h2>
+      <p class="text-base lg:text-lg text-wood-medium font-bold">待主持人跋桮選出本輪關主後，畫面將自動出現 5 張等第卡！</p>
+    </div>
+
+    <!-- 玩家選牌主區（5 張大型並排等第卡） -->
+    <div id="player-cards-panel" class="hidden flex-1 min-h-0 flex flex-col justify-between pt-3 gap-3">
+      <div class="text-center shrink-0">
+        <h2 id="player-status-title" class="font-serif font-black text-xl lg:text-3xl text-vermilion-dark">
+          請討論並點選代表全組看法的等第卡
+        </h2>
+        <p id="player-status-sub" class="text-xs lg:text-base text-wood-medium font-bold mt-0.5">
+          點選卡片後會出現紅色邊框，按下下方「確定送出」即鎖定無法更改
+        </p>
+      </div>
+
+      <!-- 5 張等第卡橫排滿版 -->
+      <div id="player-rank-cards-grid" class="flex-1 min-h-0 grid grid-cols-5 gap-2.5 lg:gap-4 py-1">
+        <!-- JS 動態生成 5 張等第卡 -->
+      </div>
+
+      <!-- 底部確定送出按鈕 / 鎖定狀態提示 -->
+      <div class="shrink-0 flex justify-center pb-0.5">
+        <button id="btn-player-confirm-rank" disabled
+          class="w-full max-w-md py-3 lg:py-3.5 rounded-2xl bg-gradient-to-r from-vermilion to-vermilion-light hover:from-vermilion-dark hover:to-vermilion disabled:opacity-40 disabled:cursor-not-allowed text-paper font-serif font-black text-xl lg:text-2xl shadow-xl transition active:scale-95">
+          確定送出
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       四、滿版牌卡特寫視窗（主持人翻牌後放大顯示 ＋ 台羅拼音 ＋ 舊諺連結）
+       ========================================================================= -->
+  <div id="modal-full-card" class="hidden fixed inset-0 z-50 bg-wood/80 backdrop-blur-sm flex items-center justify-center p-3 lg:p-5">
+    <div class="w-full max-w-5xl h-full max-h-[92%] bg-paper rounded-3xl border-[6px] border-vermilion shadow-2xl p-4 lg:p-6 flex flex-col justify-between relative overflow-hidden">
+      <!-- 內框裝飾線 -->
+      <div class="absolute inset-3 rounded-2xl border-2 border-gold/50 pointer-events-none"></div>
+
+      <!-- 頂部籤序與關閉鈕 -->
+      <div class="flex items-center justify-between z-10">
+        <div class="flex items-center gap-3">
+          <span id="modal-card-num" class="px-4 py-1.5 rounded-full bg-vermilion text-paper font-serif font-black text-lg lg:text-xl">第一籤</span>
+          <span id="modal-card-ganzhi" class="font-serif font-black text-2xl lg:text-3xl text-vermilion-dark">甲子籤</span>
+          <span id="modal-card-rewritten-tag" class="hidden px-3 py-1 rounded-full bg-amber-100 border border-amber-400 text-amber-800 text-xs lg:text-sm font-black">✨ 新解改寫牌</span>
+        </div>
+        <button id="btn-close-full-card"
+          class="w-11 h-11 rounded-full bg-paper-warm hover:bg-vermilion hover:text-paper text-wood font-black text-2xl border border-gold/60 flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- 中央放大牌面主內容（籤詩內容一律靠左對齊） -->
+      <div class="flex-1 flex flex-col items-start justify-center text-left px-4 lg:px-10 z-10 gap-4">
+        <p id="modal-card-text" class="w-full font-iansui font-black text-4xl lg:text-6xl text-wood leading-snug tracking-wide text-left">
+          查埔也著疼，查某也著晟。
+        </p>
+        <p id="modal-card-tailo" class="font-tailo font-bold text-xl lg:text-2xl text-vermilion-dark/90 bg-paper-warm/90 px-5 py-2 rounded-2xl border border-gold/40 text-left">
+          Tsa-poo iā tio̍h thiànn, tsa-bóo iā tio̍h tshiânn.
+        </p>
+
+        <!-- 舊諺連結展開區塊（僅改寫牌顯示） -->
+        <div id="modal-old-proverb-box" class="hidden w-full max-w-3xl mt-2 text-left">
+          <button id="btn-toggle-old-proverb"
+            class="px-5 py-2 rounded-xl bg-wood hover:bg-wood-medium text-gold-light font-bold text-sm lg:text-base shadow transition active:scale-95">
+            查看原舊諺內容 ▾
+          </button>
+          <div id="modal-old-proverb-content" class="hidden mt-3 p-4 rounded-2xl bg-paper-deep/60 border-2 border-wood/30 text-left">
+            <div class="text-xs font-black text-wood-medium mb-1">【原舊諺對照】</div>
+            <div id="modal-old-proverb-text" class="font-iansui font-bold text-2xl lg:text-3xl text-wood text-left"></div>
+            <div id="modal-old-proverb-tailo" class="font-tailo text-sm lg:text-base font-bold text-wood-medium mt-1 text-left"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部討論引導 -->
+      <div class="flex items-center justify-between pt-3 border-t border-gold/40 z-10">
+        <span class="text-sm lg:text-base font-bold text-wood-medium">💬 討論題目：「你同意這句話多少？」請各組於平板選定等第卡</span>
+        <button id="btn-modal-go-reveal"
+          class="px-5 py-2 rounded-xl bg-vermilion hover:bg-vermilion-dark text-paper font-black text-sm lg:text-base shadow transition active:scale-95">
+          前往查看各組等第卡 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       五、自訂確認對話框（絕不使用 alert / confirm）與 Toast 訊息
+       ========================================================================= -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-wood/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-paper rounded-3xl border-2 border-gold p-6 shadow-2xl flex flex-col gap-4 text-center">
+      <h3 id="confirm-title" class="font-serif font-black text-2xl text-vermilion-dark">確認操作</h3>
+      <p id="confirm-msg" class="text-base text-wood font-bold"></p>
+      <div class="flex gap-3 mt-2">
+        <button id="btn-confirm-cancel" class="flex-1 py-3 rounded-xl bg-paper-warm hover:bg-paper-deep text-wood font-bold border border-gold/50">取消</button>
+        <button id="btn-confirm-ok" class="flex-1 py-3 rounded-xl bg-vermilion hover:bg-vermilion-dark text-paper font-black shadow">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-box" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[60] px-6 py-3 rounded-2xl bg-wood text-gold-light font-bold text-base shadow-2xl border border-gold/50 transition-all"></div>
+
+  <!-- =========================================================================
+       六、主程式邏輯（30 張籤詩資料 ＋ Firebase 即時同步 ＋ 跨分頁即時通訊）
+       ========================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. 基本常數資料（組別名稱、五種等第卡、完整 30 張籤詩與台羅拼音）
+    // =========================================================================
+    const TEAM_NAMES = ['第一組', '第二組', '第三組', '第四組', '第五組', '第六組', '第七組', '第八組'];
+    function getTeamShort(idx) {
+      return TEAM_NAMES[idx] || `第${idx + 1}組`;
+    }
+
+    const RANK_CARDS = [
+      { id: 'ss', name: '上上', label: '非常認同', color: '#7A3E48' },
+      { id: 'ms', name: '中上', label: '大致認同', color: '#944432' },
+      { id: 'mp', name: '中平', label: '認同與不認同持平', color: '#A3702C' },
+      { id: 'mx', name: '中下', label: '大致不認同', color: '#506E45' },
+      { id: 'xx', name: '下下', label: '非常不認同', color: '#3A5E5B' }
+    ];
+
+    const FORTUNE_CARDS = [
+      { id: 1, num: '第一籤', ganzhi: '甲子籤', text: '查埔也著疼，查某也著晟。', tailo: 'Tsa-poo iā tio̍h thiànn, tsa-bóo iā tio̍h tshiânn.' },
+      { id: 2, num: '第二籤', ganzhi: '乙丑籤', text: '收瀾收予焦，予你生一个有𡳞脬。', tailo: 'Siu-nuā siu hōo ta, hōo lí senn tsi̍t ê ū lān-pha.' },
+      { id: 3, num: '第三籤', ganzhi: '丙寅籤', text: '豬毋肥，肥對狗去。', tailo: 'Ti m̄ puî, puî tuì káu khì.' },
+      { id: 4, num: '第四籤', ganzhi: '丁卯籤', text: '不孝有三，無後為大。', tailo: '' },
+      {
+        id: 5, num: '第五籤', ganzhi: '戊辰籤',
+        text: '好粿甜汫在人興，查某囡仔欲生家己定。',
+        tailo: 'Hó kué tinn-tsiánn tsāi lâng hìng, tsa-bóo gín-á beh sinn ka-kī tīng.',
+        oldProverb: '好歹粿愛會甜，好歹查某愛會生。',
+        oldTailo: 'Hó-pháinn kué ài ē tinn, hó-pháinn tsa-bóo ài ē sinn.'
+      },
+      { id: 6, num: '第六籤', ganzhi: '己巳籤', text: '查某囡仔菜籽命。', tailo: 'Tsa-bóo gín-á tshài-tsí miā.' },
+      { id: 7, num: '第七籤', ganzhi: '庚午籤', text: '嫁雞綴雞飛，嫁狗綴狗走，嫁乞食揹加薦斗。', tailo: 'Kè ke tuè ke pue, kè káu tuè káu tsáu, kè khit-tsia̍h phāinn ka-tsì-táu.' },
+      { id: 8, num: '第八籤', ganzhi: '辛未籤', text: '男無妻，家無主；女無夫，身無主。', tailo: 'Lâm bô tshe, ka bô tsú; lú bô hu, sin bô tsú.' },
+      {
+        id: 9, num: '第九籤', ganzhi: '壬申籤',
+        text: '大家有話，做囝的嘛愛鬥掰會。',
+        tailo: 'Ta-ke ū uē, tsò kiánn ê mā ài tàu pué-huē.',
+        oldProverb: '大家有話，新婦無喙。',
+        oldTailo: 'Ta-ke ū uē, sin-pū bô tshuì.'
+      },
+      { id: 10, num: '第十籤', ganzhi: '癸酉籤', text: '飼後生養老爸，飼查某囝別人的。', tailo: 'Tshī hāu-senn ióng lāu-pē, tshī tsa-bóo-kiánn pa̍t-lâng ê.' },
+      { id: 11, num: '第十一籤', ganzhi: '甲戌籤', text: '查埔囝得田園，查某囝得嫁粧。', tailo: 'Tsa-poo-kiánn tit tshân-hn̂g, tsa-bóo-kiánn tit kè-tsng.' },
+      { id: 12, num: '第十二籤', ganzhi: '乙亥籤', text: '尪架桌頂無奉祀姑婆。', tailo: 'Ang-kè-toh tíng bô hōng sāi koo-pô.' },
+      { id: 13, num: '第十三籤', ganzhi: '丙子籤', text: '男主外，女主內。', tailo: '' },
+      { id: 14, num: '第十四籤', ganzhi: '丁丑籤', text: '雞母𤆬囝真輕鬆，雞公𤆬囝會拖帆。', tailo: 'Ke-bó tshuā kiánn tsin khin-sang, ke-kang tshuā kiánn ē thua-phâng.' },
+      { id: 15, num: '第十五籤', ganzhi: '戊寅籤', text: '雞公啼應該，雞母啼著刣。', tailo: 'Ke-kang thî ing-kai, ke-bó thî tio̍h thâi.' },
+      { id: 16, num: '第十六籤', ganzhi: '己卯籤', text: '一樣米飼百樣人。', tailo: 'Tsi̍t iūnn bí tshī pah-iūnn lâng.' },
+      { id: 17, num: '第十七籤', ganzhi: '庚辰籤', text: '有囝有囝命，無囝天註定。', tailo: 'Ū kiánn ū kiánn miā, bô kiánn thinn tsù-tiānn.' },
+      { id: 18, num: '第十八籤', ganzhi: '辛巳籤', text: '生的且一邊，養的恩情較大天。', tailo: 'Senn--ê tshiánn tsi̍t pinn, iúnn--ê un-tsîng khah tuā thinn.' },
+      {
+        id: 19, num: '第十九籤', ganzhi: '壬午籤',
+        text: '春風滿面來疼囝，後母嘛有好名聲。',
+        tailo: 'Tshun-hong muá-bīn lâi thiànn kiánn, āu-bú mā ū hó miâ-siann.',
+        oldProverb: '春天後母面，欲變一時間。',
+        oldTailo: 'Tshun-thinn āu-bú-bīn, beh piàn tsi̍t-sî-kan.'
+      },
+      { id: 20, num: '第二十籤', ganzhi: '癸未籤', text: '十年修得同船渡，百年修得共枕眠。', tailo: '' },
+      { id: 21, num: '第二十一籤', ganzhi: '甲申籤', text: '仝桌食、仝床睏，嘛是緣份。', tailo: 'Kāng toh tsia̍h, kāng tshn̂g khùn, mā sī iân-hūn.' },
+      { id: 22, num: '第二十二籤', ganzhi: '乙酉籤', text: '人無照天理，天無照甲子。', tailo: 'Lâng bô tsiàu thinn-lí, thinn bô tsiàu kah-tsí.' },
+      { id: 23, num: '第二十三籤', ganzhi: '丙戌籤', text: '巾幗不讓鬚眉。', tailo: '' },
+      {
+        id: 24, num: '第二十四籤', ganzhi: '丁亥籤',
+        text: '男兒有淚輕鬆彈。',
+        tailo: '',
+        oldProverb: '男兒有淚不輕彈。',
+        oldTailo: ''
+      },
+      { id: 25, num: '第二十五籤', ganzhi: '戊子籤', text: '男人三十一枝花，女人三十老人家。', tailo: '' },
+      { id: 26, num: '第二十六籤', ganzhi: '己丑籤', text: '男追女隔座山，女追男隔層紗。', tailo: '' },
+      { id: 27, num: '第二十七籤', ganzhi: '庚寅籤', text: '驚某大丈夫，拍某豬狗牛。', tailo: 'Kiann bóo tāi-tiōng-hu, phah bóo ti káu gû.' },
+      { id: 28, num: '第二十八籤', ganzhi: '辛卯籤', text: '無冤無家，不成夫妻。', tailo: 'Bô uan bô ke, put-sîng hu-tshe.' },
+      { id: 29, num: '第二十九籤', ganzhi: '壬辰籤', text: '好翁歹翁攏是翁。', tailo: 'Hó-ang pháinn-ang lóng sī ang.' },
+      { id: 30, num: '第三十籤', ganzhi: '癸巳籤', text: '人帥真好，人醜性騷擾。', tailo: '' }
+    ];
+
+    // =========================================================================
+    // 2. 狀態管理與多軌即時同步（MQTT 跨裝置 ＋ Firebase ＋ 同瀏覽器跨分頁）
+    // =========================================================================
+    function createDefaultRoomState(teamCount = 4) {
+      return {
+        teamCount,
+        roundNumber: 1,
+        hostTeamIndex: null,
+        lastDrawnCardId: null,
+        flippedCards: [],
+        baseScores: Array(8).fill(0),
+        selections: {},   // { "0": "ss", "1": "mp" }
+        revealed: {},     // { "0": true }
+        history: [],
+        updatedAt: Date.now()
+      };
+    }
+
+    const CLIENT_ID = `c_${Math.random().toString(36).slice(2, 10)}_${Date.now().toString(36)}`;
+    const MQTT_BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://mqtt.eclipseprojects.io:443/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt'
+    ];
+
+    let roomState = createDefaultRoomState(4);
+    let roomCode = '8888';
+    let appRole = 'home';           // 'home' | 'host' | 'player'
+    let homeStage = 'role';         // 'role' | 'code' | 'host-setup' | 'player-setup'
+    let pendingRole = 'host';
+    let hostDraftTeamCount = 4;
+    let hostHasAuthoritativeState = false;
+    let playerSelectedTeamIdx = 0;
+    let activeHostTab = 'bwa';      // 'bwa' | 'draw' | 'cards' | 'score' | 'reveal' | 'rules'
+    let bwaTurnIdx = 0;
+    let isTossingBwa = false;
+    let sidebarCollapsed = false;
+    let playerTempRankId = null;
+    let isDrawing = false;
+    let motionEnabled = false;
+    let lastShakeTime = 0;
+    let currentFullCardId = null;
+    let confirmCallback = null;
+
+    // Firebase 變數（於預覽沙盒環境自動啟用）
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribeRoom = null;
+    let firebaseReadyPromise = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'ge-fortune-game';
+
+    // MQTT 跨裝置即時同步變數（於 GitHub Pages 等公開網頁環境自動啟用）
+    let mqttClient = null;
+    let mqttConnected = false;
+    let mqttBrokerIdx = 0;
+    let mqttFallbackTimer = null;
+    let pendingMqttStatePublish = false;
+    let pendingMqttPlayerAction = null;
+
+    function getMqttTopics(code) {
+      const hostNs = (window.location.hostname || 'local').replace(/[^a-zA-Z0-9.-]/g, '_');
+      const safeCode = encodeURIComponent((code || '8888').trim() || '8888');
+      const base = `tw-ge-fortune-2026/${hostNs}/${safeCode}`;
+      return {
+        state: `${base}/state`,
+        events: `${base}/events`
+      };
+    }
+
+    function isHostController() {
+      return appRole === 'host' || (appRole === 'home' && homeStage === 'host-setup');
+    }
+
+    function publishMqttState(stateObj) {
+      if (!mqttClient || !mqttConnected) {
+        pendingMqttStatePublish = true;
+        return;
+      }
+      try {
+        const topics = getMqttTopics(roomCode);
+        const payload = JSON.stringify({ ...stateObj, senderId: CLIENT_ID });
+        mqttClient.publish(topics.state, payload, { retain: true, qos: 1 });
+        pendingMqttStatePublish = false;
+      } catch (e) {
+        console.warn('MQTT 發布狀態失敗：', e);
+      }
+    }
+
+    function publishMqttEvent(eventObj) {
+      const payloadObj = { ...eventObj, senderId: CLIENT_ID };
+      if (!mqttClient || !mqttConnected) {
+        if (eventObj.type === 'PLAYER_SELECT') {
+          pendingMqttPlayerAction = payloadObj;
+        }
+        return;
+      }
+      try {
+        const topics = getMqttTopics(roomCode);
+        mqttClient.publish(topics.events, JSON.stringify(payloadObj), { retain: false, qos: 1 });
+        if (eventObj.type === 'PLAYER_SELECT') {
+          pendingMqttPlayerAction = null;
+        }
+      } catch (e) {
+        console.warn('MQTT 發布事件失敗：', e);
+      }
+    }
+
+    function disconnectMqtt() {
+      clearTimeout(mqttFallbackTimer);
+      mqttFallbackTimer = null;
+      mqttConnected = false;
+      if (mqttClient) {
+        try { mqttClient.end(true); } catch (e) {}
+        mqttClient = null;
+      }
+    }
+
+    function connectMqtt(code, brokerIndex = 0) {
+      disconnectMqtt();
+      if (typeof window.mqtt === 'undefined') return;
+
+      mqttBrokerIdx = brokerIndex % MQTT_BROKERS.length;
+      const brokerUrl = MQTT_BROKERS[mqttBrokerIdx];
+      const topics = getMqttTopics(code);
+
+      try {
+        const client = window.mqtt.connect(brokerUrl, {
+          clientId: `ge_${CLIENT_ID}_${Math.floor(Math.random() * 1000)}`,
+          clean: true,
+          connectTimeout: 5000,
+          reconnectPeriod: 3000,
+          keepalive: 30
+        });
+        mqttClient = client;
+
+        // 若目前節點於 4.5 秒內未連線成功，自動切換至下一個備援伺服器（含 443 埠）
+        mqttFallbackTimer = setTimeout(() => {
+          if (!mqttConnected && mqttClient === client && brokerIndex + 1 < MQTT_BROKERS.length) {
+            connectMqtt(code, brokerIndex + 1);
+          }
+        }, 4500);
+
+        client.on('connect', () => {
+          if (mqttClient !== client) return;
+          clearTimeout(mqttFallbackTimer);
+          mqttConnected = true;
+
+          client.subscribe([topics.state, topics.events], { qos: 1 }, () => {
+            if (isHostController()) {
+              if (pendingMqttStatePublish || hostHasAuthoritativeState) {
+                publishMqttState(roomState);
+              }
+            } else {
+              publishMqttEvent({ type: 'REQUEST_STATE' });
+              if (pendingMqttPlayerAction) {
+                publishMqttEvent(pendingMqttPlayerAction);
+              }
+            }
+          });
+        });
+
+        client.on('message', (topic, message) => {
+          if (mqttClient !== client) return;
+          try {
+            const data = JSON.parse(message.toString());
+            if (!data || data.senderId === CLIENT_ID) return;
+
+            if (topic === topics.state) {
+              // 主持人已主導房間時，不被舊的保留狀態覆蓋
+              if (isHostController() && hostHasAuthoritativeState) return;
+              applyIncomingRoomData(data);
+            } else if (topic === topics.events) {
+              if (data.type === 'REQUEST_STATE' && isHostController()) {
+                publishMqttState(roomState);
+              } else if (data.type === 'PLAYER_SELECT' && isHostController()) {
+                if (data.roundNumber !== undefined && data.roundNumber !== roomState.roundNumber) return;
+                const key = String(data.teamIdx);
+                if (roomState.selections[key] !== data.rankId) {
+                  syncRoomState({
+                    selections: { ...roomState.selections, [key]: data.rankId }
+                  });
+                }
+              }
+            }
+          } catch (e) {}
+        });
+
+        client.on('close', () => {
+          if (mqttClient === client) mqttConnected = false;
+        });
+      } catch (err) {
+        console.warn('MQTT 連線初始化失敗：', err);
+      }
+    }
+
+    // 同瀏覽器多開分頁即時同步（BroadcastChannel ＋ localStorage）
+    let bc = null;
+    function getLocalStorageKey(code) {
+      return `ge_fortune_room_state_${(code || '8888').trim() || '8888'}`;
+    }
+
+    function saveLocalRoomState(code, stateObj) {
+      try {
+        localStorage.setItem(getLocalStorageKey(code), JSON.stringify({ ...stateObj, senderId: CLIENT_ID }));
+      } catch (e) {}
+    }
+
+    function loadLocalRoomState(code) {
+      try {
+        const raw = localStorage.getItem(getLocalStorageKey(code));
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function setupBroadcastChannel(code) {
+      if (bc) {
+        try { bc.close(); } catch (e) {}
+      }
+      if (typeof BroadcastChannel !== 'undefined') {
+        bc = new BroadcastChannel(`ge_fortune_room_${code}`);
+        bc.onmessage = (ev) => {
+          if (!ev.data || ev.data.senderId === CLIENT_ID) return;
+          if (ev.data.type === 'ROOM_UPDATE' && ev.data.state) {
+            if (isHostController() && hostHasAuthoritativeState) return;
+            applyIncomingRoomData(ev.data.state);
+          } else if (ev.data.type === 'REQUEST_STATE' && isHostController()) {
+            bc.postMessage({ type: 'ROOM_UPDATE', state: roomState, senderId: CLIENT_ID });
+          } else if (ev.data.type === 'PLAYER_SELECT' && isHostController()) {
+            const key = String(ev.data.teamIdx);
+            if (roomState.selections[key] !== ev.data.rankId) {
+              syncRoomState({
+                selections: { ...roomState.selections, [key]: ev.data.rankId }
+              });
+            }
+          }
+        };
+      }
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key !== getLocalStorageKey(roomCode) || !ev.newValue) return;
+      try {
+        const data = JSON.parse(ev.newValue);
+        if (!data || data.senderId === CLIENT_ID) return;
+        if (isHostController() && hostHasAuthoritativeState) return;
+        applyIncomingRoomData(data);
+      } catch (e) {}
+    });
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined') return;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+      } catch (err) {
+        console.warn('Firebase 初始化略過，使用跨裝置 MQTT 與跨分頁同步模式：', err);
+      }
+    }
+
+    function getRoomDocRef(code) {
+      if (!db || !currentUser) return null;
+      return doc(db, 'artifacts', appId, 'public', 'data', 'ge_fortune_rooms', `room_${code}`);
+    }
+
+    async function subscribeToRoom(code) {
+      roomCode = (code || '8888').trim() || '8888';
+      document.querySelectorAll('.js-room-code-text').forEach(el => el.textContent = roomCode);
+      hostHasAuthoritativeState = false;
+
+      // 1. 讀取同裝置本機快取（若有）並建立跨分頁通道
+      const cached = loadLocalRoomState(roomCode);
+      if (cached) {
+        applyIncomingRoomData(cached);
+      }
+      setupBroadcastChannel(roomCode);
+
+      if (bc && pendingRole === 'player') {
+        bc.postMessage({ type: 'REQUEST_STATE', senderId: CLIENT_ID });
+      }
+
+      // 2. 建立跨裝置 MQTT over WSS 即時連線
+      connectMqtt(roomCode, 0);
+
+      // 3. 若在 Firebase 沙盒環境，同步連線 Firestore
+      if (firebaseReadyPromise) {
+        await firebaseReadyPromise;
+      }
+
+      if (unsubscribeRoom) {
+        unsubscribeRoom();
+        unsubscribeRoom = null;
+      }
+
+      const ref = getRoomDocRef(roomCode);
+      if (!ref) return;
+
+      try {
+        const snap = await getDoc(ref);
+        if (snap.exists()) {
+          applyIncomingRoomData(snap.data());
+        }
+      } catch (e) {
+        console.warn('讀取房間失敗：', e);
+      }
+
+      unsubscribeRoom = onSnapshot(
+        ref,
+        (docSnap) => {
+          if (docSnap.exists()) {
+            applyIncomingRoomData(docSnap.data());
+          }
+        },
+        (error) => {
+          console.warn('監聽房間錯誤：', error);
+        }
+      );
+    }
+
+    async function syncRoomState(partialUpdate) {
+      if (isHostController()) {
+        hostHasAuthoritativeState = true;
+      }
+      roomState = { ...roomState, ...partialUpdate, updatedAt: Date.now() };
+      renderCurrentScreen();
+
+      // 1. 寫入本機快取與同瀏覽器分頁廣播
+      saveLocalRoomState(roomCode, roomState);
+      if (bc) {
+        try {
+          bc.postMessage({ type: 'ROOM_UPDATE', state: roomState, senderId: CLIENT_ID });
+        } catch (e) {}
+      }
+
+      // 2. 跨裝置 MQTT 廣播（主持人發布 retained 狀態，確保新加入的玩家平板立刻同步）
+      if (isHostController()) {
+        publishMqttState(roomState);
+      }
+
+      // 3. 若有 Firebase 環境，同步寫入 Firestore
+      if (firebaseReadyPromise) {
+        await firebaseReadyPromise;
+      }
+      const ref = getRoomDocRef(roomCode);
+      if (ref) {
+        try {
+          await setDoc(ref, roomState, { merge: true });
+        } catch (err) {
+          console.warn('寫入雲端失敗：', err);
+        }
+      }
+    }
+
+    async function submitPlayerSelection(teamIdx, rankId) {
+      const key = String(teamIdx);
+      const nextSelections = { ...roomState.selections, [key]: rankId };
+      roomState = { ...roomState, selections: nextSelections, updatedAt: Date.now() };
+      renderCurrentScreen();
+
+      // 1. 透過 MQTT 事件傳送給主持人平板合併計分（避免多組同時送出互相覆蓋）
+      publishMqttEvent({
+        type: 'PLAYER_SELECT',
+        teamIdx,
+        rankId,
+        roundNumber: roomState.roundNumber
+      });
+
+      // 2. 同瀏覽器跨分頁同步
+      saveLocalRoomState(roomCode, roomState);
+      if (bc) {
+        try {
+          bc.postMessage({
+            type: 'PLAYER_SELECT',
+            teamIdx,
+            rankId,
+            roundNumber: roomState.roundNumber,
+            senderId: CLIENT_ID
+          });
+        } catch (e) {}
+      }
+
+      // 3. 若有 Firebase 環境，同步寫入 Firestore
+      if (firebaseReadyPromise) {
+        await firebaseReadyPromise;
+      }
+      const ref = getRoomDocRef(roomCode);
+      if (ref) {
+        try {
+          await setDoc(ref, { selections: { [key]: rankId }, updatedAt: Date.now() }, { merge: true });
+        } catch (err) {
+          console.warn('寫入玩家選擇失敗：', err);
+        }
+      }
+    }
+
+    function applyIncomingRoomData(data) {
+      if (!data) return;
+      const incomingCount = Math.min(8, Math.max(3, Number(data.teamCount) || 4));
+      roomState = {
+        ...createDefaultRoomState(incomingCount),
+        ...data,
+        teamCount: incomingCount,
+        baseScores: Array.isArray(data.baseScores) ? data.baseScores : Array(8).fill(0),
+        flippedCards: Array.isArray(data.flippedCards) ? data.flippedCards : [],
+        selections: data.selections || {},
+        revealed: data.revealed || {},
+        history: Array.isArray(data.history) ? data.history : []
+      };
+      hostDraftTeamCount = roomState.teamCount;
+      if (playerSelectedTeamIdx >= roomState.teamCount) {
+        playerSelectedTeamIdx = 0;
+      }
+      renderCurrentScreen();
+    }
+
+    // =========================================================================
+    // 3. 官方自動計分計算（關主 = 1 + 同等第組別數；其他組同等第 = 1 分）
+    // =========================================================================
+    function computeLiveRoundPoints() {
+      const pts = Array(8).fill(0);
+      const hostIdx = roomState.hostTeamIndex;
+      if (hostIdx === null || hostIdx === undefined) return pts;
+
+      // 關主基本分 1 分
+      pts[hostIdx] = 1;
+      const hostRank = roomState.selections[String(hostIdx)];
+      if (!hostRank) return pts;
+
+      let matchCount = 0;
+      for (let i = 0; i < roomState.teamCount; i++) {
+        if (i === hostIdx) continue;
+        if (roomState.selections[String(i)] === hostRank) {
+          pts[i] = 1;
+          matchCount++;
+        }
+      }
+      pts[hostIdx] = 1 + matchCount;
+      return pts;
+    }
+
+    function getTotalScores() {
+      const live = computeLiveRoundPoints();
+      return Array.from({ length: 8 }, (_, i) => (roomState.baseScores[i] || 0) + live[i]);
+    }
+
+    // =========================================================================
+    // 4. Web Audio 合成音效（無外部音檔依賴）
+    // =========================================================================
+    let audioCtx = null;
+    function playSound(type) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const ctx = audioCtx;
+        const now = ctx.currentTime;
+
+        if (type === 'rattle') {
+          for (let i = 0; i < 6; i++) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const t = now + i * 0.065;
+            osc.frequency.setValueAtTime(340 + Math.random() * 240, t);
+            osc.frequency.exponentialRampToValueAtTime(140, t + 0.04);
+            gain.gain.setValueAtTime(0.14, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.055);
+          }
+        } else if (type === 'click') {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } else if (type === 'clack') {
+          [0, 0.14, 0.24].forEach((offset, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            const t = now + offset;
+            osc.frequency.setValueAtTime(520 - i * 60, t);
+            osc.frequency.exponentialRampToValueAtTime(190, t + 0.06);
+            gain.gain.setValueAtTime(0.24 - i * 0.05, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.075);
+          });
+        } else if (type === 'chime') {
+          [523.25, 659.25, 783.99].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            const t = now + idx * 0.09;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.16, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + 0.38);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. 提示訊息與確認框
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 2600);
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      confirmCallback = onConfirm;
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 6. 畫面切換與渲染總控
+    // =========================================================================
+    function renderCurrentScreen() {
+      document.querySelectorAll('.js-round-num').forEach(el => el.textContent = roomState.roundNumber);
+      document.querySelectorAll('.js-room-code-text').forEach(el => el.textContent = roomCode);
+
+      document.getElementById('screen-home').classList.toggle('hidden', appRole !== 'home');
+      document.getElementById('screen-host').classList.toggle('hidden', appRole !== 'host');
+      document.getElementById('screen-player').classList.toggle('hidden', appRole !== 'player');
+
+      if (appRole === 'home') {
+        renderHome();
+      } else if (appRole === 'host') {
+        renderHostNavBadge();
+        renderHostBwaPanel();
+        renderHostCardsWall();
+        renderHostScoreboard();
+        renderHostRevealGrid();
+        renderDrawnResultBox();
+      } else if (appRole === 'player') {
+        renderPlayerScreen();
+      }
+    }
+
+    // ---------- 首頁三階段渲染 ----------
+    function renderHome() {
+      document.getElementById('home-stage-role').classList.toggle('hidden', homeStage !== 'role');
+      document.getElementById('home-stage-code').classList.toggle('hidden', homeStage !== 'code');
+      document.getElementById('home-stage-host-setup').classList.toggle('hidden', homeStage !== 'host-setup');
+      document.getElementById('home-stage-player-setup').classList.toggle('hidden', homeStage !== 'player-setup');
+
+      if (homeStage === 'code') {
+        document.getElementById('stage-code-role-badge').textContent = pendingRole === 'host' ? '主持人' : '玩家';
+      } else if (homeStage === 'host-setup') {
+        const grid = document.getElementById('host-team-count-grid');
+        grid.innerHTML = [3, 4, 5, 6, 7, 8].map(n => `
+          <button data-set-count="${n}"
+            class="py-3.5 rounded-2xl font-serif font-black text-xl border-2 transition active:scale-95
+            ${hostDraftTeamCount === n
+              ? 'bg-vermilion text-paper border-vermilion-dark shadow-md'
+              : 'bg-paper hover:bg-paper-deep text-wood border-gold/60'}">
+            ${n} 組
+          </button>
+        `).join('');
+
+        grid.querySelectorAll('[data-set-count]').forEach(btn => {
+          btn.onclick = () => {
+            playSound('click');
+            hostDraftTeamCount = Number(btn.dataset.setCount);
+            syncRoomState({ teamCount: hostDraftTeamCount });
+          };
+        });
+
+        document.getElementById('host-preview-count-badge').textContent = `共 ${hostDraftTeamCount} 組`;
+        document.getElementById('host-preview-teams-grid').innerHTML = Array.from({ length: hostDraftTeamCount }, (_, i) => `
+          <div class="py-2.5 px-3 rounded-xl bg-paper-warm border border-gold/50 text-center font-serif font-black text-wood">
+            ${getTeamShort(i)}
+          </div>
+        `).join('');
+      } else if (homeStage === 'player-setup') {
+        const count = Math.min(8, Math.max(3, Number(roomState.teamCount) || 4));
+        document.getElementById('player-sync-team-count').textContent = count;
+        const pGrid = document.getElementById('player-team-select-grid');
+        pGrid.className = count === 3
+          ? 'grid grid-cols-3 gap-4'
+          : (count <= 4 ? 'grid grid-cols-2 sm:grid-cols-4 gap-4' : 'grid grid-cols-2 sm:grid-cols-4 gap-3');
+        pGrid.innerHTML = Array.from({ length: count }, (_, i) => `
+          <button data-join-team="${i}"
+            class="py-5 rounded-2xl bg-paper hover:bg-vermilion hover:text-paper text-wood font-serif font-black text-2xl border-2 border-gold/60 shadow transition active:scale-95">
+            ${getTeamShort(i)}
+          </button>
+        `).join('');
+
+        pGrid.querySelectorAll('[data-join-team]').forEach(btn => {
+          btn.onclick = () => {
+            playSound('click');
+            playerSelectedTeamIdx = Number(btn.dataset.joinTeam);
+            playerTempRankId = null;
+            appRole = 'player';
+            renderCurrentScreen();
+          };
+        });
+      }
+    }
+
+    // ---------- 主持人左側選單切換 ----------
+    function switchHostTab(tab) {
+      activeHostTab = tab;
+      document.querySelectorAll('.host-tab-panel').forEach(p => p.classList.add('hidden'));
+      const activePanel = document.getElementById(`host-tab-${tab}`);
+      if (activePanel) activePanel.classList.remove('hidden');
+
+      document.querySelectorAll('.host-nav-btn').forEach(btn => {
+        const isActive = btn.dataset.hostTab === tab;
+        btn.className = `host-nav-btn flex items-center gap-1.5 px-3 py-2.5 rounded-xl font-bold text-left transition relative ${
+          isActive
+            ? 'bg-vermilion text-paper shadow-md'
+            : 'text-paper/85 hover:bg-wood-medium hover:text-gold-light'
+        }`;
+      });
+      renderCurrentScreen();
+    }
+
+    function renderHostNavBadge() {
+      const selectedCount = Object.keys(roomState.selections || {}).length;
+      const badge = document.getElementById('nav-selected-badge');
+      if (selectedCount > 0) {
+        badge.textContent = `${selectedCount}/${roomState.teamCount}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // ---------- 設定本輪關主 ----------
+    async function setRoundHost(teamIdx) {
+      playSound('chime');
+      await syncRoomState({
+        hostTeamIndex: teamIdx,
+        selections: {},
+        revealed: {}
+      });
+      showToast(`已設定「${getTeamShort(teamIdx)}」為本輪關主（自動 +1 分），各組平板已開放選牌！`);
+    }
+
+    // ---------- 解除鎖定／進入下一輪 ----------
+    function handleUnlockNextRound() {
+      openConfirmModal(
+        '解除鎖定並進入下一輪？',
+        '系統會先儲存本輪各組得分至累計總分與歷史紀錄，並解除所有玩家平板的等第卡鎖定。',
+        async () => {
+          const livePts = computeLiveRoundPoints();
+          const newBase = roomState.baseScores.map((s, i) => (s || 0) + (livePts[i] || 0));
+          const record = {
+            round: roomState.roundNumber,
+            hostIdx: roomState.hostTeamIndex,
+            cardId: roomState.lastDrawnCardId,
+            selections: { ...roomState.selections },
+            points: livePts.slice(0, roomState.teamCount)
+          };
+          const newHistory = roomState.hostTeamIndex !== null
+            ? [record, ...roomState.history]
+            : roomState.history;
+
+          await syncRoomState({
+            roundNumber: roomState.roundNumber + 1,
+            hostTeamIndex: null,
+            baseScores: newBase,
+            selections: {},
+            revealed: {},
+            history: newHistory
+          });
+          showToast(`已進入第 ${roomState.roundNumber} 輪，所有組別可重新選牌！`);
+        }
+      );
+    }
+
+    // ---------- 功能 1：跋桮選關主 ----------
+    function renderBwaBlockSVG(faceType) {
+      if (faceType === 'flat') {
+        return `
+          <svg viewBox="0 0 160 160" class="w-full h-full drop-shadow-xl">
+            <path d="M24,102 C32,42 128,42 136,102 C108,84 52,84 24,102 Z"
+              fill="#F3C6B8" stroke="#9B2B1C" stroke-width="5" stroke-linejoin="round" />
+            <path d="M38,94 C52,62 108,62 122,94" fill="none" stroke="#C83E2B" stroke-width="2" stroke-dasharray="4 4" opacity="0.6" />
+            <text x="80" y="76" text-anchor="middle" fill="#9B2B1C" font-size="16" font-weight="900" font-family="Noto Serif TC">平面</text>
+          </svg>
+        `;
+      }
+      return `
+        <svg viewBox="0 0 160 160" class="w-full h-full drop-shadow-xl">
+          <defs>
+            <linearGradient id="poeRoundGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#E2523E" />
+              <stop offset="55%" stop-color="#C83E2B" />
+              <stop offset="100%" stop-color="#7F1D1D" />
+            </linearGradient>
+          </defs>
+          <path d="M24,106 C32,34 128,34 136,106 C108,90 52,90 24,106 Z"
+            fill="url(#poeRoundGrad)" stroke="#5A150E" stroke-width="4.5" stroke-linejoin="round" />
+          <path d="M46,66 C66,50 96,50 114,66" fill="none" stroke="#FAF4E8" stroke-width="3.5" stroke-linecap="round" opacity="0.45" />
+          <text x="80" y="82" text-anchor="middle" fill="#FAF4E8" font-size="16" font-weight="900" font-family="Noto Serif TC">凸面</text>
+        </svg>
+      `;
+    }
+
+    function renderHostBwaPanel() {
+      const count = roomState.teamCount;
+      const hostIdx = roomState.hostTeamIndex;
+      if (bwaTurnIdx >= count) bwaTurnIdx = 0;
+
+      const badge = document.getElementById('bwa-current-host-badge');
+      badge.textContent = hostIdx !== null ? `👑 本輪關主：${getTeamShort(hostIdx)}（已 +1 分）` : '本輪關主：尚未決定';
+      badge.className = hostIdx !== null
+        ? 'px-4 py-1.5 rounded-xl bg-vermilion text-gold-light border-2 border-gold text-sm lg:text-base font-serif font-black shadow'
+        : 'px-4 py-1.5 rounded-xl bg-paper-warm border-2 border-gold/60 text-sm lg:text-base font-serif font-black text-wood';
+
+      document.getElementById('bwa-turn-team-name').textContent = getTeamShort(bwaTurnIdx);
+
+      const leftEl = document.getElementById('bwa-block-left');
+      const rightEl = document.getElementById('bwa-block-right');
+      if (!leftEl.innerHTML.trim()) leftEl.innerHTML = renderBwaBlockSVG('flat');
+      if (!rightEl.innerHTML.trim()) rightEl.innerHTML = renderBwaBlockSVG('round');
+
+      const manualGrid = document.getElementById('bwa-manual-host-grid');
+      manualGrid.innerHTML = Array.from({ length: count }, (_, i) => {
+        const isHost = hostIdx === i;
+        return `
+          <button data-bwa-set-host="${i}"
+            class="py-2 lg:py-2.5 rounded-2xl font-serif font-black text-base lg:text-lg border-2 transition active:scale-95
+            ${isHost
+              ? 'bg-vermilion text-paper border-vermilion-dark shadow-md'
+              : 'bg-paper-warm hover:bg-paper-deep text-wood border-gold/60'}">
+            ${isHost ? '👑 ' : ''}${getTeamShort(i)}
+          </button>
+        `;
+      }).join('');
+
+      manualGrid.querySelectorAll('[data-bwa-set-host]').forEach(btn => {
+        btn.onclick = () => setRoundHost(Number(btn.dataset.bwaSetHost));
+      });
+    }
+
+    function tossBwa() {
+      if (isTossingBwa) return;
+      isTossingBwa = true;
+      playSound('clack');
+
+      const leftEl = document.getElementById('bwa-block-left');
+      const rightEl = document.getElementById('bwa-block-right');
+      const resultBox = document.getElementById('bwa-result-box');
+
+      leftEl.classList.remove('animate-poe-left');
+      rightEl.classList.remove('animate-poe-right');
+      void leftEl.offsetWidth;
+      leftEl.classList.add('animate-poe-left');
+      rightEl.classList.add('animate-poe-right');
+
+      resultBox.innerHTML = `
+        <span class="font-serif font-black text-lg lg:text-2xl text-vermilion">擲筊中...</span>
+        <span class="text-xs lg:text-sm text-wood-medium font-bold">祈求聖筊中</span>
+      `;
+
+      setTimeout(async () => {
+        const leftFace = Math.random() < 0.5 ? 'flat' : 'round';
+        const rightFace = Math.random() < 0.5 ? 'flat' : 'round';
+        leftEl.innerHTML = renderBwaBlockSVG(leftFace);
+        rightEl.innerHTML = renderBwaBlockSVG(rightFace);
+
+        const currentTeam = bwaTurnIdx;
+        if (leftFace !== rightFace) {
+          // 聖筊：一平一凸
+          resultBox.innerHTML = `
+            <span class="font-serif font-black text-xl lg:text-2xl text-vermilion">🎉 聖筊（一平一凸）！</span>
+            <span class="text-xs lg:text-sm text-wood font-bold">恭喜「${getTeamShort(currentTeam)}」成為本輪關主（自動 +1 分）！</span>
+          `;
+          await setRoundHost(currentTeam);
+          bwaTurnIdx = (currentTeam + 1) % roomState.teamCount;
+        } else if (leftFace === 'flat') {
+          // 笑筊：兩平面
+          bwaTurnIdx = (currentTeam + 1) % roomState.teamCount;
+          resultBox.innerHTML = `
+            <span class="font-serif font-black text-xl lg:text-2xl text-amber-700">😄 笑筊（兩平面）</span>
+            <span class="text-xs lg:text-sm text-wood-medium font-bold">${getTeamShort(currentTeam)} 未中選，輪到 ${getTeamShort(bwaTurnIdx)} 擲筊！</span>
+          `;
+          renderHostBwaPanel();
+        } else {
+          // 陰筊：兩凸面
+          bwaTurnIdx = (currentTeam + 1) % roomState.teamCount;
+          resultBox.innerHTML = `
+            <span class="font-serif font-black text-xl lg:text-2xl text-slate-700">🌑 陰筊（兩凸面）</span>
+            <span class="text-xs lg:text-sm text-wood-medium font-bold">${getTeamShort(currentTeam)} 未中選，輪到 ${getTeamShort(bwaTurnIdx)} 擲筊！</span>
+          `;
+          renderHostBwaPanel();
+        }
+
+        isTossingBwa = false;
+      }, 740);
+    }
+
+    // ---------- 功能 2：木製籤筒（30 支中間高兩邊低自然弧形排列 ＋ 搖晃抽籤） ----------
+    function buildWoodenSticksSVG() {
+      const group = document.getElementById('svg-sticks-group');
+      if (!group) return;
+      let html = '';
+
+      // 前後三層共 30 支木籤，採拋物線自然弧形（中間高、兩邊低）
+      const layers = [
+        { count: 11, baseY: 36, arcDrop: 24, xSpread: 54, opacity: 0.78, scale: 0.92 },
+        { count: 10, baseY: 42, arcDrop: 22, xSpread: 58, opacity: 0.90, scale: 0.96 },
+        { count: 9,  baseY: 48, arcDrop: 20, xSpread: 56, opacity: 1.00, scale: 1.00 }
+      ];
+
+      layers.forEach((layer, lIdx) => {
+        for (let i = 0; i < layer.count; i++) {
+          const t = layer.count === 1 ? 0 : (i / (layer.count - 1)) * 2 - 1; // -1 ~ 1
+          const x = 130 + t * layer.xSpread + ((i % 2 === 0 ? -1 : 1) * 1.4);
+          const jitter = ((i * 7 + lIdx * 13) % 7) - 3;
+          const y = layer.baseY + (t * t) * layer.arcDrop + jitter;
+          const angle = t * 14 + ((i % 3) - 1) * 1.2;
+          const w = 9 * layer.scale;
+          const h = 92;
+
+          html += `
+            <g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})" opacity="${layer.opacity}">
+              <rect x="${(-w / 2).toFixed(1)}" y="0" width="${w.toFixed(1)}" height="${h}" rx="2.5"
+                fill="url(#stickGrad)" stroke="#6B422B" stroke-width="1" />
+              <rect x="${(-w / 2 + 1).toFixed(1)}" y="2" width="${(w - 2).toFixed(1)}" height="8" rx="1"
+                fill="#C83E2B" opacity="0.88" />
+            </g>
+          `;
+        }
+      });
+
+      group.innerHTML = html;
+    }
+
+    function autoInitMotionSensor() {
+      const handleMotion = (event) => {
+        if (appRole !== 'host' || activeHostTab !== 'draw' || isDrawing) return;
+        const acc = event.accelerationIncludingGravity || event.acceleration;
+        if (!acc) return;
+        const total = Math.abs(acc.x || 0) + Math.abs(acc.y || 0) + Math.abs(acc.z || 0);
+        const now = Date.now();
+        if (total > 26 && now - lastShakeTime > 3800) {
+          lastShakeTime = now;
+          triggerDrawStick();
+        }
+      };
+
+      const startListening = () => {
+        if (motionEnabled) return;
+        motionEnabled = true;
+        window.addEventListener('devicemotion', handleMotion);
+      };
+
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        const requestOnce = () => {
+          DeviceMotionEvent.requestPermission()
+            .then(res => {
+              if (res === 'granted') startListening();
+            })
+            .catch(() => {});
+          window.removeEventListener('touchend', requestOnce);
+          window.removeEventListener('click', requestOnce);
+        };
+        window.addEventListener('touchend', requestOnce, { once: true });
+        window.addEventListener('click', requestOnce, { once: true });
+      } else if (typeof DeviceMotionEvent !== 'undefined') {
+        startListening();
+      }
+    }
+
+    function triggerDrawStick() {
+      if (isDrawing) return;
+      isDrawing = true;
+
+      const tubeSvg = document.getElementById('wooden-tube-svg');
+      const countdownBadge = document.getElementById('draw-countdown-badge');
+      const countdownSec = document.getElementById('draw-countdown-sec');
+      const risenContainer = document.getElementById('risen-stick-container');
+      const risenBody = document.getElementById('risen-stick-body');
+
+      risenContainer.classList.add('hidden');
+      risenBody.classList.remove('animate-stick-rise');
+      countdownBadge.classList.remove('hidden');
+      tubeSvg.classList.add('animate-tube-shake');
+
+      let secLeft = 3;
+      countdownSec.textContent = secLeft;
+      playSound('rattle');
+
+      const secTimer = setInterval(() => {
+        secLeft--;
+        if (secLeft > 0) {
+          countdownSec.textContent = secLeft;
+          playSound('rattle');
+        }
+      }, 1000);
+
+      setTimeout(async () => {
+        clearInterval(secTimer);
+        tubeSvg.classList.remove('animate-tube-shake');
+        countdownBadge.classList.add('hidden');
+
+        // 優先從尚未翻開的籤中隨機抽，若全部翻過則從全部 30 支中抽
+        const unflipped = FORTUNE_CARDS.filter(c => !roomState.flippedCards.includes(c.id));
+        const pool = unflipped.length > 0 ? unflipped : FORTUNE_CARDS;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+
+        document.getElementById('risen-stick-num').textContent = picked.num;
+        document.getElementById('risen-stick-ganzhi').textContent = picked.ganzhi;
+        risenContainer.classList.remove('hidden');
+        void risenBody.offsetWidth;
+        risenBody.classList.add('animate-stick-rise');
+
+        playSound('chime');
+        await syncRoomState({ lastDrawnCardId: picked.id });
+        isDrawing = false;
+      }, 3000);
+    }
+
+    function renderDrawnResultBox() {
+      const box = document.getElementById('drawn-result-display');
+      const goBtn = document.getElementById('btn-go-flip-drawn');
+      const card = FORTUNE_CARDS.find(c => c.id === roomState.lastDrawnCardId);
+
+      if (!card) {
+        box.innerHTML = `
+          <span class="text-4xl mb-2">🎋</span>
+          <p class="font-serif font-black text-xl text-wood">尚未抽出籤支</p>
+          <p class="text-sm text-wood-medium font-bold mt-1">請搖晃平板或點擊左側木製籤筒</p>
+        `;
+        goBtn.disabled = true;
+        return;
+      }
+
+      box.innerHTML = `
+        <span class="px-3.5 py-1 rounded-full bg-vermilion text-paper font-serif font-black text-sm mb-2">${card.num}</span>
+        <p class="font-serif font-black text-3xl lg:text-4xl text-vermilion-dark tracking-wider">${card.ganzhi}</p>
+        <p class="text-sm text-wood-medium font-bold mt-2">已抽出此籤，點擊下方按鈕即可翻開滿版牌卡</p>
+      `;
+      goBtn.disabled = false;
+    }
+
+    // ---------- 功能 3：翻牌功能（6×5 滿版 30 張牌 ＋ 滿版牌卡特寫） ----------
+    function renderHostCardsWall() {
+      const grid = document.getElementById('host-cards-grid');
+      grid.innerHTML = FORTUNE_CARDS.map(card => {
+        const isFlipped = roomState.flippedCards.includes(card.id);
+        const isLastDrawn = roomState.lastDrawnCardId === card.id;
+
+        if (isFlipped) {
+          return `
+            <button data-card-id="${card.id}"
+              class="group relative w-full h-full rounded-xl bg-paper border-2 ${isLastDrawn ? 'border-gold ring-2 ring-gold' : 'border-vermilion'} p-1.5 lg:p-2 flex flex-col justify-between text-left shadow hover:shadow-lg transition active:scale-95 overflow-hidden">
+              <div class="flex items-center justify-between w-full">
+                <span class="text-[10px] lg:text-xs font-serif font-black text-vermilion-dark">${card.num}</span>
+                <span class="text-[10px] font-bold text-wood-light">${card.ganzhi}</span>
+              </div>
+              <p class="font-iansui font-bold text-[11px] lg:text-xs xl:text-sm text-wood leading-tight line-clamp-2 text-left">${card.text}</p>
+              <span class="text-[9px] text-vermilion font-bold">點擊放大 ↗</span>
+            </button>
+          `;
+        }
+
+        return `
+          <button data-card-id="${card.id}"
+            class="group relative w-full h-full rounded-xl bg-gradient-to-br from-vermilion to-vermilion-dark border-2 ${isLastDrawn ? 'border-gold ring-2 ring-gold animate-pulse' : 'border-gold/70'} p-1.5 flex flex-col items-center justify-center text-paper shadow hover:brightness-110 transition active:scale-95 overflow-hidden">
+            <div class="absolute inset-1 rounded-lg border border-gold/40 pointer-events-none"></div>
+            <span class="text-[10px] lg:text-xs font-serif font-bold text-gold-light tracking-wider">${card.num}</span>
+            <span class="font-serif font-black text-sm lg:text-base xl:text-lg text-paper tracking-widest mt-0.5">${card.ganzhi}</span>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-card-id]').forEach(btn => {
+        btn.onclick = () => openFullCardModal(Number(btn.dataset.cardId));
+      });
+    }
+
+    async function openFullCardModal(cardId) {
+      const card = FORTUNE_CARDS.find(c => c.id === cardId);
+      if (!card) return;
+      playSound('click');
+      currentFullCardId = cardId;
+
+      if (!roomState.flippedCards.includes(cardId)) {
+        await syncRoomState({
+          flippedCards: [...roomState.flippedCards, cardId],
+          lastDrawnCardId: cardId
+        });
+      }
+
+      document.getElementById('modal-card-num').textContent = card.num;
+      document.getElementById('modal-card-ganzhi').textContent = card.ganzhi;
+      document.getElementById('modal-card-text').textContent = card.text;
+
+      const tailoEl = document.getElementById('modal-card-tailo');
+      if (card.tailo) {
+        tailoEl.textContent = card.tailo;
+        tailoEl.classList.remove('hidden');
+      } else {
+        tailoEl.classList.add('hidden');
+      }
+
+      const rewrittenTag = document.getElementById('modal-card-rewritten-tag');
+      const oldBox = document.getElementById('modal-old-proverb-box');
+      const oldContent = document.getElementById('modal-old-proverb-content');
+      const toggleBtn = document.getElementById('btn-toggle-old-proverb');
+
+      oldContent.classList.add('hidden');
+      toggleBtn.textContent = '查看原舊諺內容 ▾';
+
+      if (card.oldProverb) {
+        rewrittenTag.classList.remove('hidden');
+        oldBox.classList.remove('hidden');
+        document.getElementById('modal-old-proverb-text').textContent = card.oldProverb;
+        const oldTailoEl = document.getElementById('modal-old-proverb-tailo');
+        if (card.oldTailo) {
+          oldTailoEl.textContent = card.oldTailo;
+          oldTailoEl.classList.remove('hidden');
+        } else {
+          oldTailoEl.classList.add('hidden');
+        }
+      } else {
+        rewrittenTag.classList.add('hidden');
+        oldBox.classList.add('hidden');
+      }
+
+      document.getElementById('modal-full-card').classList.remove('hidden');
+    }
+
+    // ---------- 功能 4：即時同步記分板 ----------
+    function renderHostScoreboard() {
+      const count = roomState.teamCount;
+      const hostIdx = roomState.hostTeamIndex;
+      const livePts = computeLiveRoundPoints();
+      const totalScores = getTotalScores();
+
+      // 關主快選列
+      const selector = document.getElementById('score-host-selector');
+      selector.innerHTML = Array.from({ length: count }, (_, i) => {
+        const isHost = hostIdx === i;
+        return `
+          <button data-score-set-host="${i}"
+            class="px-3 py-1.5 rounded-xl font-serif font-black text-xs lg:text-sm border transition active:scale-95
+            ${isHost
+              ? 'bg-vermilion text-paper border-vermilion-dark shadow'
+              : 'bg-paper hover:bg-paper-deep text-wood border-gold/60'}">
+            ${isHost ? '👑 ' : ''}${getTeamShort(i)}
+          </button>
+        `;
+      }).join('');
+
+      selector.querySelectorAll('[data-score-set-host]').forEach(btn => {
+        btn.onclick = () => setRoundHost(Number(btn.dataset.scoreSetHost));
+      });
+
+      // 各組總分大卡
+      const grid = document.getElementById('score-cards-grid');
+      grid.className = count <= 4
+        ? `grid grid-cols-${count} gap-2.5 shrink-0`
+        : 'grid grid-cols-4 gap-2 shrink-0';
+
+      grid.innerHTML = Array.from({ length: count }, (_, i) => {
+        const isHost = hostIdx === i;
+        const selectedRankId = roomState.selections[String(i)];
+        const rankObj = RANK_CARDS.find(r => r.id === selectedRankId);
+        const addPt = livePts[i] || 0;
+
+        return `
+          <div class="rounded-2xl p-2.5 lg:p-3 border-2 flex flex-col justify-between shadow-sm
+            ${isHost ? 'bg-vermilion-soft border-vermilion' : 'bg-paper border-gold/50'}">
+            <div class="flex items-center justify-between">
+              <span class="font-serif font-black text-sm lg:text-base text-wood">
+                ${isHost ? '👑 ' : ''}${getTeamShort(i)}
+              </span>
+              ${addPt > 0
+                ? `<span class="px-2 py-0.5 rounded-full bg-vermilion text-paper text-xs font-black">+${addPt}</span>`
+                : `<span class="text-xs font-bold text-wood-light">+0</span>`}
+            </div>
+            <div class="flex items-baseline justify-between mt-1">
+              <span class="font-serif font-black text-2xl lg:text-3xl text-vermilion-dark">${totalScores[i]} <span class="text-xs font-bold text-wood">分</span></span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-lg ${rankObj ? 'text-white' : 'bg-paper-warm text-wood-light'}"
+                style="${rankObj ? `background:${rankObj.color}` : ''}">
+                ${rankObj ? rankObj.name : '未選定'}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 歷史回合紀錄表
+      const histCount = document.getElementById('score-history-count');
+      const histWrap = document.getElementById('score-history-wrap');
+      const history = roomState.history || [];
+
+      if (history.length === 0) {
+        histCount.textContent = '尚無已完成回合';
+        histWrap.innerHTML = `<div class="h-full flex items-center justify-center text-sm font-bold text-wood-light">按下「解除鎖定／進入下一輪」後，各回合得分將自動記錄於此</div>`;
+        return;
+      }
+
+      histCount.textContent = `已完成 ${history.length} 輪`;
+      histWrap.innerHTML = `
+        <table class="w-full text-xs lg:text-sm text-left border-collapse">
+          <thead class="sticky top-0 bg-paper-warm text-wood font-black">
+            <tr>
+              <th class="py-1.5 px-2 border-b border-gold/40">回合</th>
+              <th class="py-1.5 px-2 border-b border-gold/40">關主</th>
+              ${Array.from({ length: count }, (_, i) => `<th class="py-1.5 px-2 border-b border-gold/40 text-center">${getTeamShort(i)}</th>`).join('')}
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gold/25">
+            ${history.map(rec => `
+              <tr class="hover:bg-paper-warm/50">
+                <td class="py-1.5 px-2 font-black text-vermilion-dark">第 ${rec.round} 輪</td>
+                <td class="py-1.5 px-2 font-bold text-wood">${rec.hostIdx !== null && rec.hostIdx !== undefined ? getTeamShort(rec.hostIdx) : '—'}</td>
+                ${Array.from({ length: count }, (_, i) => {
+                  const rId = rec.selections ? rec.selections[String(i)] : null;
+                  const rObj = RANK_CARDS.find(r => r.id === rId);
+                  const pt = rec.points && rec.points[i] !== undefined ? rec.points[i] : 0;
+                  return `<td class="py-1.5 px-2 text-center font-bold ${rec.hostIdx === i ? 'bg-vermilion-soft/70' : ''}">
+                    <span class="text-wood-medium">${rObj ? rObj.name : '—'}</span>
+                    <span class="ml-1 text-vermilion-dark font-black">${pt}分</span>
+                  </td>`;
+                }).join('')}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    // ---------- 功能 5：查看每組等第卡結果（蓋牌 [已選定] → 點選翻開） ----------
+    function renderHostRevealGrid() {
+      const count = roomState.teamCount;
+      const hostIdx = roomState.hostTeamIndex;
+      const grid = document.getElementById('reveal-cards-grid');
+
+      grid.className = count <= 4
+        ? `flex-1 min-h-0 grid grid-cols-${count} gap-3.5`
+        : 'flex-1 min-h-0 grid grid-cols-4 grid-rows-2 gap-3';
+
+      grid.innerHTML = Array.from({ length: count }, (_, i) => {
+        const key = String(i);
+        const isHost = hostIdx === i;
+        const selectedRankId = roomState.selections[key];
+        const isSelected = Boolean(selectedRankId);
+        const isRevealed = Boolean(roomState.revealed[key]) && isSelected;
+        const rankObj = RANK_CARDS.find(r => r.id === selectedRankId);
+
+        return `
+          <div data-reveal-team="${i}" class="flip-scene w-full h-full ${isSelected ? 'cursor-pointer' : 'cursor-default'}">
+            <div class="flip-card-inner ${isRevealed ? 'is-flipped' : ''}">
+              <!-- 正面：蓋牌 -->
+              <div class="flip-face flex flex-col items-center justify-between p-3.5 border-4 shadow-lg
+                ${isHost ? 'bg-gradient-to-b from-vermilion to-vermilion-dark border-gold text-paper' : 'bg-gradient-to-b from-wood to-[#2B1915] border-gold/70 text-paper'}">
+                <div class="w-full flex items-center justify-between">
+                  <span class="font-serif font-black text-base lg:text-xl">${getTeamShort(i)}</span>
+                  ${isHost ? '<span class="px-2 py-0.5 rounded-full bg-gold text-wood text-xs font-black">👑 關主</span>' : ''}
+                </div>
+
+                <div class="flex flex-col items-center justify-center text-center gap-2">
+                  ${isSelected
+                    ? `<span class="px-4 py-1.5 rounded-full bg-gold text-wood font-serif font-black text-base lg:text-lg shadow animate-pulse">[已選定]</span>
+                       <span class="text-xs text-paper/90 font-bold">點擊卡片翻開等第卡</span>`
+                    : `<span class="text-3xl opacity-50">🎴</span>
+                       <span class="text-xs lg:text-sm text-paper/65 font-bold">討論選擇中...</span>`
+                  }
+                </div>
+
+                <div class="w-full text-center text-[11px] text-gold-light/80 font-bold border-t border-paper/15 pt-1.5">
+                  性平猜猜心
+                </div>
+              </div>
+
+              <!-- 背面：翻開後的等第卡 -->
+              <div class="flip-face flip-face-back flex flex-col items-center justify-between p-3.5 border-4 border-gold text-white shadow-xl"
+                style="background:${rankObj ? rankObj.color : '#5D4037'}">
+                <div class="w-full flex items-center justify-between">
+                  <span class="font-serif font-black text-base lg:text-xl">${getTeamShort(i)}</span>
+                  ${isHost ? '<span class="px-2 py-0.5 rounded-full bg-gold text-wood text-xs font-black">👑 關主</span>' : ''}
+                </div>
+
+                <div class="flex flex-col items-center text-center">
+                  <span class="font-serif font-black text-4xl lg:text-5xl tracking-widest drop-shadow">${rankObj ? rankObj.name : ''}</span>
+                  <span class="text-xs lg:text-sm font-bold mt-2 px-3 py-0.5 rounded-full bg-black/20">${rankObj ? rankObj.label : ''}</span>
+                </div>
+
+                <div class="text-[11px] font-bold opacity-85">已揭曉</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-reveal-team]').forEach(cardEl => {
+        cardEl.onclick = async () => {
+          const idx = cardEl.dataset.revealTeam;
+          if (!roomState.selections[idx]) return;
+          playSound('click');
+          const nextRevealed = { ...roomState.revealed, [idx]: !roomState.revealed[idx] };
+          await syncRoomState({ revealed: nextRevealed });
+        };
+      });
+    }
+
+    // ---------- 玩家端畫面渲染（5 張大型等第卡 ＋ 紅框 ＋ 確定送出鎖定） ----------
+    function renderPlayerScreen() {
+      const idx = playerSelectedTeamIdx;
+      const key = String(idx);
+      const isHost = roomState.hostTeamIndex === idx;
+      const hasHost = roomState.hostTeamIndex !== null && roomState.hostTeamIndex !== undefined;
+      const lockedRankId = roomState.selections[key] || null;
+      const confirmedScore = (roomState.baseScores && roomState.baseScores[idx]) || 0;
+
+      document.getElementById('player-team-badge').textContent = getTeamShort(idx);
+      document.getElementById('player-host-crown').classList.toggle('hidden', !isHost);
+      document.getElementById('player-score-val').textContent = confirmedScore;
+
+      document.getElementById('player-waiting-panel').classList.toggle('hidden', hasHost);
+      document.getElementById('player-cards-panel').classList.toggle('hidden', !hasHost);
+
+      if (!hasHost) {
+        playerTempRankId = null;
+        return;
+      }
+
+      const titleEl = document.getElementById('player-status-title');
+      const subEl = document.getElementById('player-status-sub');
+      const confirmBtn = document.getElementById('btn-player-confirm-rank');
+      const activeRankId = lockedRankId || playerTempRankId;
+
+      if (lockedRankId) {
+        const lockedObj = RANK_CARDS.find(r => r.id === lockedRankId);
+        titleEl.textContent = `已鎖定選擇：「${lockedObj ? lockedObj.name : ''}」`;
+        subEl.textContent = '已完成送出且無法更改，請等待主持人揭曉與解除鎖定！';
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = '已鎖定送出（等待主持人解除）';
+      } else {
+        titleEl.textContent = '請討論並點選代表全組看法的等第卡';
+        subEl.textContent = '點選卡片後會出現紅色邊框，按下下方「確定送出」即鎖定無法更改';
+        confirmBtn.disabled = !playerTempRankId;
+        confirmBtn.textContent = '確定送出';
+      }
+
+      const grid = document.getElementById('player-rank-cards-grid');
+      grid.innerHTML = RANK_CARDS.map(rank => {
+        const isSelected = activeRankId === rank.id;
+        return `
+          <button data-pick-rank="${rank.id}" ${lockedRankId ? 'disabled' : ''}
+            class="relative h-full rounded-3xl text-white p-3 lg:p-4 flex flex-col items-center justify-center text-center shadow-lg transition-all duration-150
+            ${isSelected
+              ? 'ring-[6px] ring-red-600 scale-[1.03] shadow-2xl z-10'
+              : (lockedRankId ? 'opacity-40' : 'hover:scale-[1.02] opacity-95 active:scale-95')}"
+            style="background:${rank.color}">
+            ${isSelected ? '<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-red-600 text-white text-xs font-black shadow">已選</span>' : ''}
+            <span class="font-serif font-black text-3xl lg:text-5xl xl:text-6xl tracking-widest drop-shadow">${rank.name}</span>
+            <span class="mt-3 px-3 py-1 rounded-full bg-black/20 text-xs lg:text-base font-bold leading-tight">${rank.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      if (!lockedRankId) {
+        grid.querySelectorAll('[data-pick-rank]').forEach(btn => {
+          btn.onclick = () => {
+            playSound('click');
+            playerTempRankId = btn.dataset.pickRank;
+            renderPlayerScreen();
+          };
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. 全部按鈕與互動事件綁定
+    // =========================================================================
+    function bindEvents() {
+      // 首頁階段 1：選身分
+      document.getElementById('btn-choose-host').onclick = () => {
+        playSound('click');
+        pendingRole = 'host';
+        homeStage = 'code';
+        renderHome();
+      };
+      document.getElementById('btn-choose-player').onclick = () => {
+        playSound('click');
+        pendingRole = 'player';
+        homeStage = 'code';
+        renderHome();
+      };
+
+      // 首頁階段 2：輸入遊戲代碼
+      document.getElementById('btn-stage-code-back').onclick = () => {
+        playSound('click');
+        homeStage = 'role';
+        renderHome();
+      };
+
+      const handleConnectRoom = async () => {
+        playSound('click');
+        const codeInput = document.getElementById('input-room-code').value.trim() || '8888';
+        if (pendingRole === 'host') {
+          homeStage = 'host-setup';
+        } else {
+          homeStage = 'player-setup';
+        }
+        await subscribeToRoom(codeInput);
+        if (pendingRole === 'host') {
+          hostDraftTeamCount = roomState.teamCount;
+        }
+        renderHome();
+      };
+
+      document.getElementById('btn-home-connect').onclick = handleConnectRoom;
+      document.getElementById('input-room-code').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleConnectRoom();
+      });
+
+      // 首頁階段 3A：主持人設定組數
+      document.getElementById('btn-host-setup-back').onclick = () => {
+        playSound('click');
+        homeStage = 'code';
+        renderHome();
+      };
+      document.getElementById('btn-enter-host-dashboard').onclick = async () => {
+        playSound('chime');
+        await syncRoomState({ teamCount: hostDraftTeamCount });
+        appRole = 'host';
+        switchHostTab('bwa');
+      };
+
+      // 首頁階段 3B：玩家選組返回
+      document.getElementById('btn-player-setup-back').onclick = () => {
+        playSound('click');
+        homeStage = 'code';
+        renderHome();
+      };
+
+      // 主持人側邊欄收合與功能切換
+      document.getElementById('btn-toggle-sidebar').onclick = () => {
+        playSound('click');
+        sidebarCollapsed = !sidebarCollapsed;
+        document.getElementById('host-sidebar').classList.toggle('collapsed', sidebarCollapsed);
+      };
+
+      document.querySelectorAll('.host-nav-btn').forEach(btn => {
+        btn.onclick = () => {
+          playSound('click');
+          switchHostTab(btn.dataset.hostTab);
+        };
+      });
+
+      document.getElementById('btn-host-back-home').onclick = () => {
+        playSound('click');
+        appRole = 'home';
+        homeStage = 'role';
+        renderCurrentScreen();
+      };
+
+      // 功能 1：跋桮選關主
+      document.getElementById('btn-toss-bwa').onclick = tossBwa;
+      document.getElementById('bwa-stage').onclick = tossBwa;
+      document.getElementById('btn-bwa-next-turn').onclick = () => {
+        playSound('click');
+        bwaTurnIdx = (bwaTurnIdx + 1) % roomState.teamCount;
+        renderHostBwaPanel();
+      };
+      document.getElementById('btn-bwa-go-draw').onclick = () => {
+        playSound('click');
+        switchHostTab('draw');
+      };
+
+      // 功能 2：抽籤功能
+      document.getElementById('btn-trigger-draw').onclick = triggerDrawStick;
+      document.getElementById('fortune-tube-trigger').onclick = triggerDrawStick;
+      document.getElementById('btn-go-flip-drawn').onclick = () => {
+        if (!roomState.lastDrawnCardId) return;
+        switchHostTab('cards');
+        openFullCardModal(roomState.lastDrawnCardId);
+      };
+
+      // 功能 3：翻牌功能
+      document.getElementById('btn-reset-all-flips').onclick = () => {
+        openConfirmModal('全部蓋回？', '確定要將 30 張籤牌全部蓋回背面嗎？', async () => {
+          await syncRoomState({ flippedCards: [], lastDrawnCardId: null });
+          showToast('已將全部 30 張牌蓋回！');
+        });
+      };
+
+      // 功能 4：記分板
+      document.getElementById('btn-score-unlock-round').onclick = handleUnlockNextRound;
+      document.getElementById('btn-score-reset-all').onclick = () => {
+        openConfirmModal('歸零重玩？', '確定要清除所有組別得分與歷史紀錄並回到第 1 輪嗎？', async () => {
+          await syncRoomState({
+            roundNumber: 1,
+            hostTeamIndex: null,
+            baseScores: Array(8).fill(0),
+            selections: {},
+            revealed: {},
+            history: []
+          });
+          showToast('已歸零並重新開始！');
+        });
+      };
+
+      // 功能 5：等第卡結果
+      document.getElementById('btn-reveal-all-cards').onclick = async () => {
+        playSound('chime');
+        const nextRevealed = { ...roomState.revealed };
+        Object.keys(roomState.selections || {}).forEach(k => {
+          nextRevealed[k] = true;
+        });
+        await syncRoomState({ revealed: nextRevealed });
+      };
+      document.getElementById('btn-reveal-unlock-round').onclick = handleUnlockNextRound;
+
+      // 玩家端按鈕
+      document.getElementById('btn-player-back-home').onclick = () => {
+        playSound('click');
+        appRole = 'home';
+        homeStage = 'role';
+        renderCurrentScreen();
+      };
+      document.getElementById('btn-player-confirm-rank').onclick = async () => {
+        if (!playerTempRankId) return;
+        const key = String(playerSelectedTeamIdx);
+        if (roomState.selections[key]) return;
+        playSound('chime');
+        await submitPlayerSelection(playerSelectedTeamIdx, playerTempRankId);
+        showToast('已鎖定送出！');
+      };
+
+      // 滿版牌卡特寫視窗按鈕
+      document.getElementById('btn-close-full-card').onclick = () => {
+        playSound('click');
+        document.getElementById('modal-full-card').classList.add('hidden');
+      };
+      document.getElementById('btn-toggle-old-proverb').onclick = () => {
+        playSound('click');
+        const content = document.getElementById('modal-old-proverb-content');
+        const btn = document.getElementById('btn-toggle-old-proverb');
+        const isHidden = content.classList.toggle('hidden');
+        btn.textContent = isHidden ? '查看原舊諺內容 ▾' : '收合原舊諺內容 ▴';
+      };
+      document.getElementById('btn-modal-go-reveal').onclick = () => {
+        playSound('click');
+        document.getElementById('modal-full-card').classList.add('hidden');
+        switchHostTab('reveal');
+      };
+
+      // 自訂確認對話框按鈕
+      document.getElementById('btn-confirm-cancel').onclick = () => {
+        document.getElementById('modal-confirm').classList.add('hidden');
+        confirmCallback = null;
+      };
+      document.getElementById('btn-confirm-ok').onclick = async () => {
+        document.getElementById('modal-confirm').classList.add('hidden');
+        if (typeof confirmCallback === 'function') {
+          const cb = confirmCallback;
+          confirmCallback = null;
+          await cb();
+        }
+      };
+    }
+
+    // 動態同步可視視窗高度（解決 iPad Chrome／Safari 網址列佔用高度導致底部按鈕被裁切的問題）
+    function syncViewportHeight() {
+      const h = (window.visualViewport && window.visualViewport.height) ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', `${Math.floor(h)}px`);
+    }
+
+    // 啟動初始化
+    window.addEventListener('DOMContentLoaded', () => {
+      syncViewportHeight();
+      window.addEventListener('resize', syncViewportHeight);
+      window.addEventListener('orientationchange', () => setTimeout(syncViewportHeight, 150));
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', syncViewportHeight);
+      }
+      buildWoodenSticksSVG();
+      autoInitMotionSensor();
+      bindEvents();
+      renderCurrentScreen();
+      firebaseReadyPromise = initFirebase();
+    });
+  </script>
+</body>
+</html>
